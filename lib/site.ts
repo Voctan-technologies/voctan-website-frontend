@@ -1,0 +1,24 @@
+export const site = {
+  name: "Voctan",
+  description: "Voctan dubs videos, classes and live streams into ten Indian languages, in the speaker's own voice.",
+  email: "support@voctan.com",
+  domains: ["voctan.com", "voctan.in"],
+};
+
+export const accessHref = `mailto:${site.email}?subject=${encodeURIComponent("Voctan early access")}&body=${encodeURIComponent(
+  "Hi Voctan team,\n\nI'd like early access.\n\nWhat I publish:\nWho watches it:\nLanguages I need:\n",
+)}`;
+
+/** The policy pages. The signed PDFs stay in public/legal for download. */
+export const legal = {
+  privacy: "/privacy",
+  cookies: "/cookies",
+};
+
+/** The main nav. "About" is the second page (how it works, products and industries). */
+export const navLinks = [
+  { label: "Home", href: "/" },
+  { label: "About", href: "/industries" },
+  { label: "Contact", href: "/contact" },
+  { label: "FAQ", href: "/#faq" },
+];

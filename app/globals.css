@@ -1,26 +1,423 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------------------------------------------------------------
+   Voctan tokens: white, soft charcoal, space grey and a periwinkle
+   purple. Purple is for atmosphere and accents only; headlines are
+   one colour. Dark surfaces are a soft charcoal gradient, never
+   flat black.
+---------------------------------------------------------------- */
+@theme static {
+  --color-page: #f5f5f8; /* the one background every section shares */
+  --color-space: #e9e9ec;
+  --color-paper: #ffffff;
+  --color-sunken: #f1f1f5;
+  --color-line: #e4e3ea;
+  --color-ink: #1f1e26; /* text */
+  --color-ink-soft: #3d3a49;
+  --color-muted: #5c5968;
+  --color-faint: #8b8898;
+  --color-charcoal: #2d2c35; /* dark fills */
+  --color-charcoal-up: #3b3a45;
+
+  --color-violet-50: #f0f2fb;
+  --color-violet-100: #e0e1f7;
+  --color-violet-200: #caceee;
+  --color-violet-300: #a3a9e5;
+  --color-violet-400: #888dda;
+  --color-violet-500: #757ac4;
+  --color-violet-600: #5d60a2;
+  --color-violet-700: #4d5186;
+  --color-violet-800: #393c69;
+  --color-violet-900: #272841;
+
+  --shadow-card: 0 30px 70px -42px rgb(40 40 70 / 0.35);
+  --shadow-soft:
+    0 1px 2px rgb(23 22 28 / 0.05), 0 12px 30px -16px rgb(40 40 70 / 0.22);
+
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+/* Four voices, one system:
+   display  Voctan Display, drawn from the wordmark: every headline, in capitals
+   sans     Instrument Sans: everything you read
+   mono     Geist Mono: labels and small print
+   Indian scripts fall back to the system's Noto faces. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display:
+    var(--font-voctan-display), var(--font-instrument-sans), ui-sans-serif,
+    system-ui, "Noto Sans", "Nirmala UI", sans-serif;
+  --font-sans:
+    var(--font-instrument-sans), ui-sans-serif, system-ui, "Noto Sans",
+    "Nirmala UI", sans-serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ---------------------------------------------------------------
+   Base, and Lenis smooth scrolling (see components/motion/SmoothScroll)
+---------------------------------------------------------------- */
+html {
+  /* sections carry their own room for the nav; pinned ones must land on their top edge */
+  scroll-padding-top: 0;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-violet-200);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-violet-600);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ---------------------------------------------------------------
+   Type
+---------------------------------------------------------------- */
+/* Every headline: the wordmark's lettering, in capitals, one colour. */
+.h-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  /* tight letters, roomy words: the stencil cuts already open up each letter */
+  letter-spacing: -0.035em;
+  word-spacing: 0.22em;
+  line-height: 1;
+  text-wrap: balance;
+  font-synthesis: none;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------------------
+   Brand artwork. The PNGs are white-on-transparent and used as
+   masks, so they take the current text colour.
+---------------------------------------------------------------- */
+/* block, not inline: inline art sits on the text baseline and rides a few px high */
+.wordmark,
+.mark {
+  display: block;
+  background: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.wordmark {
+  aspect-ratio: 2648 / 451;
+  -webkit-mask-image: url("/brand/voctan-wordmark.png");
+  mask-image: url("/brand/voctan-wordmark.png");
+}
+
+.mark {
+  aspect-ratio: 570 / 443;
+  -webkit-mask-image: url("/brand/voctan-mark.png");
+  mask-image: url("/brand/voctan-mark.png");
+}
+
+/* ---------------------------------------------------------------
+   Surfaces
+---------------------------------------------------------------- */
+/* Soft charcoal: a gradient with a faint lit edge, never flat black. */
+.charcoal {
+  background:
+    radial-gradient(
+      70% 90% at 85% 0%,
+      rgb(150 154 220 / 0.26),
+      transparent 62%
+    ),
+    linear-gradient(160deg, #3a3944 0%, #2d2c35 46%, #25242c 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  color: #fff;
+}
+
+.btn-charcoal {
+  background: linear-gradient(180deg, #3d3c47 0%, #2d2c35 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 10px 24px -12px rgb(30 29 40 / 0.6);
+  color: #fff;
+}
+
+.btn-charcoal:hover {
+  background: linear-gradient(180deg, #484752 0%, #36353f 100%);
+}
+
+.card {
+  border-radius: 26px;
+  background: #fff;
+  border: 1px solid rgb(31 30 38 / 0.06);
+  box-shadow: var(--shadow-soft);
+}
+
+.glass-light {
+  background: rgb(255 255 255 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* the light lavender wash at the top of every page */
+.top-wash {
+  background:
+    radial-gradient(
+      60% 75% at 100% 0%,
+      rgb(136 141 218 / 0.5) 0%,
+      rgb(170 174 233 / 0.28) 50%,
+      transparent 78%
+    ),
+    radial-gradient(
+      60% 60% at 0% 100%,
+      rgb(202 206 238 / 0.7) 0%,
+      transparent 70%
+    );
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+}
+
+/* thin vertical guide lines in a top corner; --line and --gap tune them */
+.frame-lines {
+  --line: rgb(119 124 195 / 0.17);
+  --gap: 64px;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--line) 0 1px,
+    transparent 1px var(--gap)
+  );
+  -webkit-mask-image:
+    linear-gradient(to right, #000 25%, transparent 92%),
+    linear-gradient(to bottom, #000 50%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, #000 25%, transparent 92%),
+    linear-gradient(to bottom, #000 50%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* the same lines on a charcoal surface */
+.frame-lines-light {
+  --line: rgb(214 217 255 / 0.16);
+}
+
+/* ---------------------------------------------------------------
+   The voice ring (components/motion/VoiceRing.tsx)
+---------------------------------------------------------------- */
+.dial-spin,
+.dial-spin-rev,
+.dial-words {
+  transform-box: view-box;
+  transform-origin: 500px 500px;
+}
+
+.dial-spin {
+  animation: spin 40s linear infinite;
+}
+
+.dial-spin-rev {
+  animation: spin 34s linear infinite reverse;
+}
+
+.dial-words {
+  animation: spin 70s linear infinite reverse;
+}
+
+.ring-lang {
+  transition:
+    fill-opacity 0.5s ease,
+    fill 0.5s ease;
+}
+
+/* ---------------------------------------------------------------
+   Motion
+---------------------------------------------------------------- */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes ping {
+  from {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.drop-in {
+  animation: drop-in 0.5s var(--ease-out-soft) both;
+}
+
+.word-in {
+  animation: word-in 0.55s var(--ease-out-soft) both;
+}
+
+.eq-bar {
+  transform-origin: center;
+  animation: eq 1.15s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+.ping {
+  animation: ping 2.2s ease-out infinite;
+}
+
+.blink {
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+/* GSAP-driven elements start hidden only when motion is allowed
+   (a <noscript> rule in the layout shows them without JavaScript). */
+@media (prefers-reduced-motion: no-preference) {
+  .gs-hide,
+  [data-reveal],
+  [data-line] {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------
+   FAQ disclosure
+---------------------------------------------------------------- */
+.faq summary {
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq[open] .faq-icon {
+  transform: rotate(45deg);
+  background: var(--color-charcoal);
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------
+   Cookie preferences dialog
+---------------------------------------------------------------- */
+dialog.cookie-dialog::backdrop {
+  background: rgb(23 22 28 / 0.45);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 1.5rem;
+  border-radius: 99px;
+  background: #d4d3dc;
+  transition: background 0.2s ease;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  transition: transform 0.2s var(--ease-out-soft);
+}
+
+.switch[aria-checked="true"] {
+  background: var(--color-violet-700);
+}
+
+.switch[aria-checked="true"]::after {
+  transform: translateX(1rem);
+}
+
+.switch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
