@@ -4,12 +4,24 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { byId } from "@/lib/dom";
 
 gsap.registerPlugin(ScrollTrigger);
 
 let instance: Lenis | null = null;
+/** Set by the browser's back and forward buttons, so those keep the scroll position Next restores. */
+let historyStep = false;
+
+/**
+ * Hold the page still while something sits over it (a modal dialog). Lenis
+ * stops reading the wheel and `html.lenis-stopped` hides the page's overflow,
+ * so only the dialog scrolls.
+ */
+export function pauseScroll(paused: boolean) {
+  if (paused) instance?.stop();
+  else instance?.start();
+}
 
 /**
  * Scroll to `#id` on this page: smoothly through Lenis when it is running,
@@ -21,8 +33,11 @@ export function scrollToHash(hash: string, immediate = false) {
   const el = byId(decodeURIComponent(hash.replace(/^#/, "")));
   if (!el) return false;
   const offset = -(parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
-  if (instance) instance.scrollTo(el, { offset, immediate, force: true });
-  else el.scrollIntoView({ behavior: immediate ? "auto" : "smooth" });
+  if (instance) {
+    // measure first: right after a page change Lenis still holds the old page's height and would stop short
+    instance.resize();
+    instance.scrollTo(el, { offset, immediate, force: true });
+  } else el.scrollIntoView({ behavior: immediate ? "auto" : "smooth" });
   return true;
 }
 
@@ -36,7 +51,8 @@ export function SmoothScroll() {
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({ lerp: 0.11, smoothWheel: true });
+    // lerp: how much of the remaining distance each frame covers; lower glides longer
+    const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
     instance = lenis;
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (t: number) => lenis.raf(t * 1000);
@@ -48,6 +64,32 @@ export function SmoothScroll() {
       instance = null;
     };
   }, []);
+
+  useEffect(() => {
+    const onPop = () => (historyStep = true);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // A link to another page starts at its top. Lenis may still be gliding
+  // towards a point on the old page, so reset it too, or it carries on there.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (historyStep) {
+      historyStep = false;
+      instance?.resize();
+      return;
+    }
+    if (window.location.hash) return;
+    if (instance) {
+      instance.resize();
+      instance.scrollTo(0, { immediate: true, force: true });
+    } else window.scrollTo(0, 0);
+  }, [pathname]);
 
   // A new page lays out differently: measure every scroll trigger again, then
   // land on the section the link asked for (pins have moved it since the jump).

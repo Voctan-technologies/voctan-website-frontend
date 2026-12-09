@@ -1,7 +1,7 @@
 export const site = {
   name: "Voctan",
   description: "Voctan dubs videos, classes and live streams into ten Indian languages, in the speaker's own voice.",
-  email: "support@voctan.com",
+  email: "contact@voctan.com",
   domains: ["voctan.com", "voctan.in"],
 };
 

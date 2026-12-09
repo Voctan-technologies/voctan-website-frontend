@@ -393,7 +393,7 @@ export function VoiceRing() {
           style={{ opacity: "var(--c, 0)" }}
         >
           <div className="flex flex-col items-center text-center">
-            <Mark className="w-[104px] text-charcoal" />
+            <Mark live className="w-[104px] text-charcoal" />
             <span ref={label} className="h-display mt-6 block max-w-[310px] text-[40px] leading-none text-ink" />
             <span ref={sub} className="eyebrow mt-3.5 block text-[15px] text-faint" />
           </div>

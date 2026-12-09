@@ -2,40 +2,13 @@ import { ringData } from "@/components/motion/ringBus";
 import { cn } from "@/lib/cn";
 import { ButtonLink } from "@/components/ui/Button";
 import { Title } from "@/components/ui/Section";
-import { Topo } from "@/components/ui/Topo";
-import { legal, site } from "@/lib/site";
+import { Steps } from "@/components/ui/Steps";
+import { legal, navLinks, site } from "@/lib/site";
 import { CookiePreferencesButton } from "./CookieConsent";
 import { Wordmark } from "./Logo";
 import { SiteLink } from "./Nav";
 
-const COLUMNS = [
-  {
-    title: "Products",
-    links: [
-      { label: "Voctan Studio", href: "/industries#products" },
-      { label: "Voctan Streamer", href: "/industries#products" },
-      { label: "Voctan Live", href: "/industries#products" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { label: "How it works", href: "/industries#how" },
-      { label: "Industries", href: "/industries#industries" },
-      { label: "FAQ", href: "/#faq" },
-      { label: "Contact", href: "/contact" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { label: "Privacy Policy", href: legal.privacy },
-      { label: "Cookie Policy", href: legal.cookies },
-    ],
-  },
-];
-
-/** The last call to action, on a soft charcoal card, with a small cut-paper contour in the corner. */
+/** The last call to action, on a soft charcoal card, with levels rising into the top-right corner. */
 function ClosingCard() {
   return (
     <section
@@ -48,12 +21,12 @@ function ClosingCard() {
       })}
       className="relative px-2.5 pt-10 sm:px-4"
     >
-      <div className="charcoal relative mx-auto max-w-[1380px] overflow-hidden rounded-[32px] text-center lg:rounded-[44px]">
+      <div className="charcoal relative mx-auto max-w-[1380px] overflow-clip rounded-[32px] text-center lg:rounded-[44px]">
         <div
           aria-hidden
           className="frame-lines frame-lines-light absolute inset-y-0 left-0 w-1/2"
         />
-        <Topo className="absolute -top-[210px] -right-[170px] size-[400px] sm:-top-[260px] sm:-right-[200px] sm:size-[520px]" />
+        <Steps className="steps-corner absolute top-0 right-0" />
         <div className="relative mx-auto flex max-w-4xl flex-col items-center px-5 py-28 sm:px-10 sm:py-36">
           <Title
             lines={["Let every viewer", "hear you in", "their language."]}
@@ -106,7 +79,7 @@ export function Footer({ closing = true }: { closing?: boolean }) {
         )}
       >
         <div className="mx-auto max-w-[1240px]">
-          <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
+          <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
             <div>
               <SiteLink href="/#top" className="text-ink">
                 <Wordmark className="h-6" />
@@ -115,53 +88,58 @@ export function Footer({ closing = true }: { closing?: boolean }) {
                 Dubbing for videos, classes and live streams, in the speaker’s
                 own voice.
               </p>
-              <p className="eyebrow mt-6 flex gap-5 text-faint">
-                {site.domains.map((d) => (
-                  <span key={d}>{d}</span>
-                ))}
-              </p>
             </div>
 
-            <nav
-              aria-label="Footer"
-              className="grid grid-cols-2 gap-8 sm:grid-cols-3"
-            >
-              {COLUMNS.map((col) => (
-                <div key={col.title}>
-                  <h2 className="eyebrow text-faint">{col.title}</h2>
-                  <ul className="mt-4 space-y-3">
-                    {col.links.map((link) => (
-                      <li key={link.label}>
-                        <SiteLink
-                          href={link.href}
-                          className="text-ink-soft transition-colors hover:text-ink"
-                        >
-                          {link.label}
-                        </SiteLink>
-                      </li>
-                    ))}
-                    {col.title === "Legal" ? (
-                      <li>
-                        <CookiePreferencesButton className="text-ink-soft transition-colors hover:text-ink" />
-                      </li>
-                    ) : null}
-                  </ul>
-                </div>
-              ))}
+            <nav aria-label="Footer">
+              <ul className="flex flex-wrap gap-x-8 gap-y-3 text-[1.05rem]">
+                {navLinks.map((link) => (
+                  <li key={link.label}>
+                    <SiteLink
+                      href={link.href}
+                      className="text-ink-soft transition-colors hover:text-ink"
+                    >
+                      {link.label}
+                    </SiteLink>
+                  </li>
+                ))}
+              </ul>
             </nav>
           </div>
 
-          <div className="eyebrow mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-6 text-faint">
-            <p>© 2026 Voctan</p>
-            <p>Made in India, for every Indian language</p>
+          <div className="mt-14 flex flex-col gap-4 border-t border-ink/10 pt-6 text-sm text-faint sm:flex-row sm:items-center sm:justify-between">
+            <p>© 2026 Voctan. Made in India, for every Indian language.</p>
+            <ul aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
+              <li>
+                <SiteLink
+                  href={legal.privacy}
+                  className="transition-colors hover:text-ink"
+                >
+                  Privacy Policy
+                </SiteLink>
+              </li>
+              <li>
+                <SiteLink
+                  href={legal.cookies}
+                  className="transition-colors hover:text-ink"
+                >
+                  Cookie Policy
+                </SiteLink>
+              </li>
+              <li>
+                <CookiePreferencesButton className="text-left whitespace-nowrap transition-colors hover:text-ink" />
+              </li>
+            </ul>
           </div>
         </div>
       </footer>
 
-      {/* the oversized wordmark that closes the page: white on charcoal, as wide as the closing card */}
-      <div aria-hidden className="mt-10 px-2.5 pb-2.5 sm:px-4 sm:pb-4">
-        <div className="charcoal mx-auto max-w-[1380px] rounded-[24px] px-6 py-8 sm:rounded-[32px] sm:px-12 sm:py-12 lg:rounded-[44px] lg:px-16 lg:py-16">
-          <span className="wordmark mx-auto block w-full max-w-[1240px]" />
+      {/* the oversized wordmark that closes the page: faint white on a dark band from edge to edge, fading out at the bottom */}
+      <div
+        aria-hidden
+        className="mt-10 bg-[linear-gradient(to_bottom,#2d2c35,#1c1b22)] px-5 pt-12 sm:px-10 sm:pt-16 lg:px-14 lg:pt-20"
+      >
+        <div className="mx-auto max-w-[1240px] [mask-image:linear-gradient(to_bottom,#000_15%,transparent_95%)]">
+          <span className="wordmark block w-full text-white/[0.1]" />
         </div>
       </div>
     </div>

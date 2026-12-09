@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { isEmail, LIMITS, PUBLISH, REQUESTS, TOPICS, type ContactResult } from "@/lib/contact";
+import { countryByIso, isPhone, phoneDigits } from "@/lib/dialCodes";
 import { ALL_LANGUAGES } from "@/lib/languages";
 import { sendToTeam } from "@/lib/mailer";
 
@@ -49,6 +50,8 @@ export async function sendContact(raw: unknown): Promise<ContactResult> {
   const topic = TOPICS.find((t) => t.id === input.topic);
   const name = oneLine(str(input.name, LIMITS.name));
   const email = oneLine(str(input.email, LIMITS.email));
+  const country = countryByIso(str(input.country, 4));
+  const phone = phoneDigits(str(input.phone, LIMITS.phone));
   const org = oneLine(str(input.org, LIMITS.org));
   const message = str(input.message, LIMITS.message);
   const publish = pick(input.publish, PUBLISH);
@@ -61,6 +64,7 @@ export async function sendContact(raw: unknown): Promise<ContactResult> {
   if (!topic) return { ok: false, error: "Please choose what your message is about." };
   if (!name) return { ok: false, error: "Please add your name." };
   if (!isEmail(email)) return { ok: false, error: "Please check your email address." };
+  if (!country || !isPhone(country.dial, phone)) return { ok: false, error: "Please check your phone number." };
   if (topic.id === "privacy" && !request) return { ok: false, error: "Please choose what you need." };
   if (topic.id !== "access" && !message) return { ok: false, error: "Please write a message." };
 
@@ -79,6 +83,7 @@ export async function sendContact(raw: unknown): Promise<ContactResult> {
     ["Topic", topic.label],
     ["Name", name],
     ["Email", email],
+    ["Phone", `+${country.dial} ${phone} (${country.name})`],
     ["Organisation or channel", org],
     ["What they publish", publish.join(", ")],
     ["Languages they need", languageNames.join(", ")],

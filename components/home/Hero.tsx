@@ -161,7 +161,7 @@ export function Hero() {
           <h1 className="h-display text-[clamp(2.6rem,6.2vw,5.8rem)] text-ink">
             <span className="block overflow-hidden pt-[0.04em] pb-[0.08em]">
               <span data-line className="block">
-                Speak once.
+                Speak once
               </span>
             </span>
             <span className="block overflow-hidden pt-[0.04em] pb-[0.08em]">

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Check, Copy, LoaderCircle, Mail, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Copy, LoaderCircle, Mail, TriangleAlert } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -15,6 +15,7 @@ import { liveRing, setRing } from "@/components/motion/ringBus";
 import { SiteLink } from "@/components/site/Nav";
 import { cn } from "@/lib/cn";
 import { isEmail, LIMITS, PUBLISH, REQUESTS, TOPICS, type ContactInput, type Topic } from "@/lib/contact";
+import { COUNTRIES, countryByIso, DEFAULT_COUNTRY, isPhone, phoneDigits } from "@/lib/dialCodes";
 import { ALL_LANGUAGES } from "@/lib/languages";
 import { legal, site } from "@/lib/site";
 
@@ -96,6 +97,65 @@ function TextField({
   );
 }
 
+/**
+ * Phone number with its country code. The code is a native select (so it works
+ * with keyboards, screen readers and phone pickers) laid invisibly over a short
+ * "IN +91" label; the list itself shows full country names.
+ */
+function PhoneField({
+  country,
+  onCountry,
+  phone,
+  onPhone,
+}: {
+  country: string;
+  onCountry: (iso: string) => void;
+  phone: string;
+  onPhone: (v: string) => void;
+}) {
+  const c = countryByIso(country) ?? countryByIso(DEFAULT_COUNTRY)!;
+  return (
+    <div>
+      <span id="phone-label" className="text-sm font-medium text-ink">
+        Phone
+      </span>
+      <div className="mt-2 flex h-12 rounded-2xl border border-ink/10 bg-white transition-[border-color,box-shadow] focus-within:border-violet-400 focus-within:ring-4 focus-within:ring-violet-200/60">
+        <label className="relative flex flex-none items-center gap-1.5 border-r border-ink/10 pr-3 pl-4 text-[0.95rem] text-ink">
+          <span className="sr-only">Country code</span>
+          <span aria-hidden className="font-medium">
+            {c.iso} <span className="text-ink-soft">+{c.dial}</span>
+          </span>
+          <ChevronDown aria-hidden className="size-4 text-faint" />
+          <select
+            value={c.iso}
+            onChange={(e) => onCountry(e.target.value)}
+            autoComplete="tel-country-code"
+            className="absolute inset-0 cursor-pointer opacity-0"
+          >
+            {COUNTRIES.map((x) => (
+              <option key={x.iso} value={x.iso}>
+                {x.name} (+{x.dial})
+              </option>
+            ))}
+          </select>
+        </label>
+        <input
+          type="tel"
+          inputMode="tel"
+          required
+          aria-labelledby="phone-label"
+          autoComplete="tel-national"
+          maxLength={LIMITS.phone}
+          placeholder={c.iso === "IN" ? "98765 43210" : "Phone number"}
+          value={phone}
+          onChange={(e) => onPhone(e.target.value)}
+          className="min-w-0 flex-1 rounded-r-2xl bg-transparent px-4 text-[0.98rem] text-ink placeholder:text-faint focus:outline-none"
+        />
+      </div>
+    </div>
+  );
+}
+
 type Status =
   | { state: "idle" }
   | { state: "sent"; name: string; email: string }
@@ -113,6 +173,8 @@ export function ContactForm() {
   const [topic, setTopic] = useState<Topic>("access");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
+  const [phone, setPhone] = useState("");
   const [org, setOrg] = useState("");
   const [publish, setPublish] = useState<string[]>([]);
   const [langs, setLangs] = useState<string[]>([]);
@@ -150,6 +212,7 @@ export function ContactForm() {
     const subject = `${t.label}: ${name.trim()}`;
     const facts: [string, string][] = [
       ["Name", name.trim()],
+      ["Phone", `+${countryByIso(country)?.dial ?? ""} ${phoneDigits(phone)}`],
       ["Organisation or channel", org.trim()],
     ];
     if (topic === "access") {
@@ -189,10 +252,16 @@ export function ContactForm() {
       setStatus({ state: "failed", error: "Please check your email address.", fallback: false });
       return;
     }
+    if (!isPhone(countryByIso(country)?.dial ?? "", phoneDigits(phone))) {
+      setStatus({ state: "failed", error: "Please check your phone number.", fallback: false });
+      return;
+    }
     const payload: ContactInput = {
       topic,
       name,
       email,
+      country,
+      phone,
       org,
       publish,
       langs: topic === "access" ? langs : [],
@@ -247,7 +316,7 @@ export function ContactForm() {
   return (
     <form
       ref={form}
-      aria-labelledby="contact-form-title"
+      aria-label="Contact form"
       aria-busy={pending}
       className={card}
       onSubmit={(e) => {
@@ -255,13 +324,6 @@ export function ContactForm() {
         submit();
       }}
     >
-      <h2 id="contact-form-title" className="h-display text-[1.7rem] text-ink">
-        Write to us
-      </h2>
-      <p className="mt-2 text-[0.95rem] leading-relaxed text-pretty text-muted">
-        Tell us a little about what you need, and we will reply by email.
-      </p>
-
       {/* people never see this; bots fill it in */}
       <div aria-hidden className="absolute -left-[10000px] h-px w-px overflow-hidden">
         <label>
@@ -270,7 +332,7 @@ export function ContactForm() {
         </label>
       </div>
 
-      <div className="mt-7 space-y-6">
+      <div className="space-y-6">
         <Group legend="What is it about?">
           {TOPICS.map((t) => (
             <Chip key={t.id} type="radio" name="topic" checked={topic === t.id} onChange={() => setTopic(t.id)}>
@@ -297,6 +359,7 @@ export function ContactForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
+          <PhoneField country={country} onCountry={setCountry} phone={phone} onPhone={setPhone} />
           <TextField
             label="Organisation or channel"
             optional
@@ -304,7 +367,6 @@ export function ContactForm() {
             maxLength={LIMITS.org}
             value={org}
             onChange={(e) => setOrg(e.target.value)}
-            className="sm:col-span-2"
           />
         </div>
 

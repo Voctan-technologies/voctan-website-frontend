@@ -3,6 +3,7 @@
 import { Cookie, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { pauseScroll } from "@/components/motion/SmoothScroll";
 import { cn } from "@/lib/cn";
 import {
   ALL,
@@ -64,6 +65,7 @@ export function CookieConsent() {
   const openPreferences = useCallback(() => {
     setDraft(readConsent()?.choices ?? NONE);
     dialog.current?.showModal();
+    pauseScroll(true);
   }, []);
 
   useEffect(() => {
@@ -122,6 +124,8 @@ export function CookieConsent() {
       <dialog
         ref={dialog}
         aria-labelledby="cookie-prefs-title"
+        data-lenis-prevent
+        onClose={() => pauseScroll(false)}
         className="cookie-dialog m-auto max-h-[min(88dvh,760px)] w-[min(94vw,620px)] overflow-hidden rounded-[26px] bg-white p-0 text-ink shadow-[0_40px_90px_-30px_rgb(20_20_50/0.6)]"
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current?.close();
@@ -176,7 +180,12 @@ export function CookieConsent() {
                       aria-checked={on}
                       aria-label={c.name}
                       disabled={essential}
-                      onClick={() => setDraft((d) => ({ ...d, [c.id]: !d[c.id as Category] }))}
+                      onClick={() =>
+                        setDraft((d) => ({
+                          ...d,
+                          [c.id]: !d[c.id as Category],
+                        }))
+                      }
                       className="switch mt-0.5"
                     />
                   </li>

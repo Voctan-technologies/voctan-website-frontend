@@ -146,6 +146,57 @@ body {
   mask-image: url("/brand/voctan-mark.png");
 }
 
+/* The live mark (Mark live): the V on its own, and three bars drawn over it
+   that rise and fall like a voice level meter. At rest they are the logo's bars. */
+.mark-live {
+  position: relative;
+  display: block;
+  aspect-ratio: 570 / 443;
+}
+
+.mark-v {
+  background: currentColor;
+  -webkit-mask: url("/brand/voctan-mark-v.png") center / contain no-repeat;
+  mask: url("/brand/voctan-mark-v.png") center / contain no-repeat;
+}
+
+.mark-bar {
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mark-bar {
+    animation: mark-talk 1.3s ease-in-out infinite;
+  }
+  .mark-live > :nth-child(2) .mark-bar {
+    animation-duration: 1.05s;
+    animation-delay: -0.3s;
+  }
+  .mark-live > :nth-child(3) .mark-bar {
+    animation-duration: 1.4s;
+  }
+  .mark-live > :nth-child(4) .mark-bar {
+    animation-duration: 0.95s;
+    animation-delay: -0.55s;
+  }
+}
+
+@keyframes mark-talk {
+  0%,
+  100% {
+    height: 100%;
+  }
+  25% {
+    height: 55%;
+  }
+  50% {
+    height: 85%;
+  }
+  75% {
+    height: 40%;
+  }
+}
+
 /* ---------------------------------------------------------------
    Surfaces
 ---------------------------------------------------------------- */
@@ -420,4 +471,59 @@ dialog.cookie-dialog::backdrop {
 .switch:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------
+   Steps (components/ui/Steps): levels rising into a corner. Each
+   casts a soft drop on the level under it and has a thin lit lip.
+   Where the browser supports scroll-driven animation, the levels
+   settle in one after another as they scroll into view.
+---------------------------------------------------------------- */
+/* the closing card's corner: smaller on narrow screens so it stays clear of the headline */
+.steps-corner {
+  transform-origin: top right;
+  scale: 0.36;
+}
+@media (min-width: 640px) {
+  .steps-corner {
+    scale: 0.6;
+  }
+}
+@media (min-width: 1024px) {
+  .steps-corner {
+    scale: 0.7;
+  }
+}
+@media (min-width: 1280px) {
+  .steps-corner {
+    scale: 0.82;
+  }
+}
+@media (min-width: 1400px) {
+  .steps-corner {
+    scale: 1;
+  }
+}
+
+.steps-level {
+  box-shadow:
+    -10px 12px 22px -8px rgb(13 13 18 / 0.55),
+    inset 1px -1px 0 rgb(255 255 255 / 0.07);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .steps-level {
+      animation: steps-settle linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i) * 9%) cover calc(18% + var(--i) * 4%);
+    }
+  }
+}
+
+@keyframes steps-settle {
+  from {
+    opacity: 0;
+    transform: translate(18px, -18px);
+  }
 }
