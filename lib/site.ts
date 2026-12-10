@@ -22,3 +22,7 @@ export const navLinks = [
   { label: "Contact", href: "/contact" },
   { label: "FAQ", href: "/#faq" },
 ];
+
+/** Product pages with their own workspace frame: the marketing nav stays off them. */
+export const appRoutes = ["/dub"];
+export const isAppRoute = (path: string) => appRoutes.some((r) => path === r || path.startsWith(`${r}/`));

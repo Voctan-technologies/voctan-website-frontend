@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { scrollToHash } from "@/components/motion/SmoothScroll";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { accessHref, navLinks } from "@/lib/site";
+import { accessHref, isAppRoute, navLinks } from "@/lib/site";
 import { Wordmark } from "./Logo";
 
 /**
@@ -108,6 +108,9 @@ export function Nav() {
   }, [open]);
 
   const compact = scrolled || open;
+
+  // product pages bring their own frame (components/dub/AppShell)
+  if (isAppRoute(pathname)) return null;
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3">
