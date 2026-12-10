@@ -23,6 +23,9 @@ export const navLinks = [
   { label: "FAQ", href: "/#faq" },
 ];
 
+/** The dubbing workspace, linked from the nav as "Try dubbing". */
+export const dubHref = "/dub";
+
 /** Product pages with their own workspace frame: the marketing nav stays off them. */
-export const appRoutes = ["/dub"];
+export const appRoutes = [dubHref];
 export const isAppRoute = (path: string) => appRoutes.some((r) => path === r || path.startsWith(`${r}/`));

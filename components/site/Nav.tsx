@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { scrollToHash } from "@/components/motion/SmoothScroll";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { accessHref, isAppRoute, navLinks } from "@/lib/site";
+import { accessHref, dubHref, isAppRoute, navLinks } from "@/lib/site";
 import { Wordmark } from "./Logo";
 
 /**
@@ -150,9 +150,15 @@ export function Nav() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <ButtonLink href={accessHref} size="sm" className="hidden sm:inline-flex">
-            Request access
-          </ButtonLink>
+          {/* phones get these in the menu instead; the wrapper hides them, since cn() does not merge display classes */}
+          <div className="hidden items-center gap-2 sm:flex">
+            <ButtonLink href={dubHref} variant="ghost-dark" size="sm" className="bg-white/60">
+              Try dubbing
+            </ButtonLink>
+            <ButtonLink href={accessHref} size="sm">
+              Request access
+            </ButtonLink>
+          </div>
           <button
             type="button"
             aria-expanded={open}
@@ -188,6 +194,9 @@ export function Nav() {
               </li>
             ))}
           </ul>
+          <ButtonLink href={dubHref} variant="ghost-dark" arrow className="mt-2 w-full justify-between pl-5">
+            Try dubbing
+          </ButtonLink>
           <ButtonLink href={accessHref} arrow className="mt-2 w-full justify-between pl-5">
             Request early access
           </ButtonLink>
