@@ -34,7 +34,7 @@ export function IndustriesTeaser() {
                 <span className="font-mono text-xs tracking-[0.2em] text-faint">0{i + 1}</span>
               </div>
               <p className="eyebrow mt-10 text-faint">{c.who}</p>
-              <h3 className="h-display mt-3 text-[1.55rem] leading-[1.05] text-ink">{c.title}</h3>
+              <h3 className="h-display mt-3 text-h4 text-ink">{c.title}</h3>
               <p className="mt-3 leading-relaxed text-pretty text-muted">{c.text}</p>
               <div className="mt-auto flex items-center justify-between gap-3 pt-8">
                 <span className="flex flex-wrap gap-1.5">
@@ -42,7 +42,7 @@ export function IndustriesTeaser() {
                     <span
                       key={l.code}
                       lang={l.code}
-                      className="rounded-full bg-violet-50 px-2.5 py-1 text-[13px] font-medium text-violet-800"
+                      className="rounded-full bg-violet-50 px-2.5 py-1 text-caption font-medium text-violet-800"
                     >
                       {l.native}
                     </span>

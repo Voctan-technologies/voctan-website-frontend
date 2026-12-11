@@ -41,7 +41,7 @@ const STEPS: Array<{ icon: typeof Mic; title: string; text: string; lit: string[
     content: (
       <div className="flex items-center gap-4">
         <Wave bars={B1} className="w-[38%] flex-none text-white/85" />
-        <p lang={SOURCE.code} className="min-w-0 text-[0.95rem] text-white/90">
+        <p lang={SOURCE.code} className="min-w-0 text-sm text-white/90">
           {SOURCE.line}
         </p>
       </div>
@@ -53,7 +53,7 @@ const STEPS: Array<{ icon: typeof Mic; title: string; text: string; lit: string[
     text: "Each line is translated the way people actually talk, so it sounds natural, not word for word.",
     lit: [SOURCE.code, TAMIL.code],
     content: (
-      <p lang={TAMIL.code} className="text-[1.02rem] font-medium text-white">
+      <p lang={TAMIL.code} className="text-base font-medium text-white">
         {TAMIL.line}
       </p>
     ),
@@ -169,7 +169,8 @@ export function HowItWorks() {
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: el,
-          start: "top top",
+          // the section keeps the page's usual spacing and holds still once it is centred
+          start: () => (el.offsetHeight > window.innerHeight ? "top top" : "center center"),
           end: "+=300%",
           pin: true,
           scrub: 0.5,
@@ -196,16 +197,12 @@ export function HowItWorks() {
           sub: "Step 01 / 04",
           lit: SOURCE.code,
         })}
-        className="relative flex min-h-svh items-center px-5 py-24 text-white sm:px-10 lg:px-14"
+        className="relative gutter section-y text-white"
       >
-        <div data-how-out className="mx-auto w-full max-w-[1240px]">
+        <div data-how-out className="mx-auto w-full max-w-page">
           <div className="max-w-[540px]">
             <div data-how-in className="gs-hide">
-              <Title
-                reveal={false}
-                lines={["From one voice", "to ten."]}
-                className="text-[clamp(2rem,3.8vw,3.2rem)] text-white"
-              />
+              <Title reveal={false} lines={["From one voice", "to ten."]} className="text-h2 text-white" />
             </div>
 
             <ol data-how-in className="gs-hide mt-9 space-y-1.5">
@@ -233,7 +230,7 @@ export function HowItWorks() {
                           <s.icon aria-hidden className="size-4" />
                         )}
                       </span>
-                      <h3 className="text-[1.08rem] font-semibold">
+                      <h3 className="text-title font-semibold">
                         <span className="mr-2 font-mono text-xs text-white/40">0{i + 1}</span>
                         {s.title}
                       </h3>
@@ -253,7 +250,7 @@ export function HowItWorks() {
                       )}
                     >
                       <div className="overflow-hidden">
-                        <p className="pt-3 text-[0.95rem] leading-relaxed text-pretty text-white/65">{s.text}</p>
+                        <p className="pt-3 text-base leading-relaxed text-pretty text-white/65">{s.text}</p>
                         <div className="pt-3 pb-1">{s.content}</div>
                       </div>
                     </div>

@@ -43,7 +43,7 @@ export function SectionHead({
   tone = "dark",
   layout = "split",
   className,
-  size = "text-[clamp(2rem,4.2vw,3.4rem)]",
+  size = "text-h2",
 }: {
   lines: ReactNode[];
   lead?: ReactNode;
@@ -62,7 +62,7 @@ export function SectionHead({
         <p
           data-reveal
           className={cn(
-            "max-w-md text-[1.05rem] leading-relaxed text-pretty",
+            "max-w-md text-lead text-pretty",
             split && "lg:justify-self-end",
             tone === "dark" ? "text-muted" : "text-white/70",
           )}
@@ -90,13 +90,8 @@ export function Block({
   ring?: RingStop;
 }) {
   return (
-    <section
-      id={id}
-      aria-label={label}
-      {...ringData(ring)}
-      className={cn("relative px-5 py-24 sm:px-10 lg:px-14 lg:py-32", className)}
-    >
-      <div className="mx-auto max-w-[1240px]">{children}</div>
+    <section id={id} aria-label={label} {...ringData(ring)} className={cn("relative gutter section-y", className)}>
+      <div className="mx-auto max-w-page">{children}</div>
     </section>
   );
 }

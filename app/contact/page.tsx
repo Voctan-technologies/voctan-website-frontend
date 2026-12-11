@@ -28,12 +28,12 @@ export default function ContactPage() {
         <section
           id="top"
           {...ringData({ at: "x:.83 y:.03 r:.48 rot:0 c:0", m: "x:.94 y:-.02 r:.44 c:0 o:.7", lit: "all" })}
-          className="px-5 pt-32 pb-24 sm:px-10 lg:px-14 lg:pt-40 lg:pb-32"
+          className="gutter pt-32 section-b lg:pt-40"
         >
-          <div className="mx-auto grid max-w-[1240px] items-start gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,580px)] lg:gap-20">
+          <div className="mx-auto grid max-w-page grid-cols-[minmax(0,1fr)] items-start gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,580px)] lg:gap-20">
             <div className="lg:sticky lg:top-32">
-              <Title as="h1" lines={["Let’s connect."]} className="text-[clamp(2.8rem,7vw,6rem)] text-ink" />
-              <p data-reveal className="mt-6 max-w-[420px] text-[1.08rem] leading-relaxed text-pretty text-ink-soft">
+              <Title as="h1" lines={["Let’s connect."]} className="text-hero text-ink" />
+              <p data-reveal className="mt-6 max-w-[420px] text-intro text-pretty text-ink-soft">
                 Early access, a privacy request or a question. We reply by email.
               </p>
               <a

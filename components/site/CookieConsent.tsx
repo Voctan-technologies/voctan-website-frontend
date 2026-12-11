@@ -90,9 +90,9 @@ export function CookieConsent() {
             <span className="grid size-8 place-items-center rounded-full bg-violet-100 text-violet-800">
               <Cookie aria-hidden className="size-4" />
             </span>
-            <h2 className="text-[0.98rem] font-semibold text-ink">Cookies on Voctan</h2>
+            <h2 className="text-base font-semibold text-ink">Cookies on Voctan</h2>
           </div>
-          <p className="mt-3 text-[0.88rem] leading-relaxed text-muted">
+          <p className="mt-3 text-sm leading-relaxed text-muted">
             We use essential cookies to make voctan.com and voctan.in work securely. With your consent, we may also use
             non-essential cookies to improve user experience and analyze website traffic. By clicking “Allow All,” you
             agree to our website’s cookie use as described in our <PolicyLinks />. You can change your cookie settings
@@ -135,7 +135,7 @@ export function CookieConsent() {
           <header className="flex items-start justify-between gap-4 border-b border-ink/[0.07] p-5 sm:p-6">
             <div>
               <p className="eyebrow text-faint">Cookie preference center</p>
-              <h2 id="cookie-prefs-title" className="h-display mt-2 text-2xl">
+              <h2 id="cookie-prefs-title" className="h-display mt-2 text-h4">
                 Choose your cookies
               </h2>
             </div>
@@ -150,7 +150,7 @@ export function CookieConsent() {
           </header>
 
           <div className="overflow-y-auto p-5 sm:p-6">
-            <p className="text-[0.9rem] leading-relaxed text-muted">
+            <p className="text-sm leading-relaxed text-muted">
               We use different types of cookies to optimize your experience on voctan.com and voctan.in. Choose which
               ones to allow; you can change this at any time. Your choices are kept in this browser only, for up to 12
               months. Turning cookies off may affect parts of the site, such as studio previews and account sessions.
@@ -164,7 +164,7 @@ export function CookieConsent() {
                 return (
                   <li key={c.id} className="flex items-start gap-4 rounded-[18px] bg-sunken p-4">
                     <div className="min-w-0 flex-1">
-                      <p className="flex flex-wrap items-center gap-2 text-[0.95rem] font-semibold">
+                      <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
                         {c.name}
                         {essential ? (
                           <span className="eyebrow rounded-full bg-violet-100 px-2 py-0.5 text-violet-800">
@@ -172,7 +172,7 @@ export function CookieConsent() {
                           </span>
                         ) : null}
                       </p>
-                      <p className="mt-1 text-[0.86rem] leading-relaxed text-muted">{c.text}</p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted">{c.text}</p>
                     </div>
                     <button
                       type="button"

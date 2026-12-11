@@ -48,15 +48,15 @@ function Table({ head, rows }: { head: string[]; rows: Inline[][] }) {
       {/* wide screens: a real table */}
       <div
         className={cn(
-          "hidden overflow-hidden rounded-[20px] border border-ink/8 bg-white shadow-soft md:block",
+          "hidden overflow-x-auto rounded-[20px] border border-ink/8 bg-white shadow-soft md:block",
           proseLight,
         )}
       >
-        <table className="w-full border-collapse text-left text-[0.92rem] leading-relaxed">
+        <table className="w-full border-collapse text-left text-sm leading-relaxed">
           <thead>
             <tr className="charcoal">
               {head.map((h) => (
-                <th key={h} scope="col" className="px-5 py-3.5 align-bottom text-[0.8rem] font-medium text-white/85">
+                <th key={h} scope="col" className="px-5 py-3.5 align-bottom text-caption font-medium text-white/85">
                   {h}
                 </th>
               ))}
@@ -89,7 +89,7 @@ function Table({ head, rows }: { head: string[]; rows: Inline[][] }) {
             <p className="font-semibold text-ink">
               <Text>{row[0]}</Text>
             </p>
-            <dl className="mt-3 space-y-3 text-[0.94rem] leading-relaxed">
+            <dl className="mt-3 space-y-3 text-ui leading-relaxed">
               {row.slice(1).map((cell, c) => (
                 <div key={c}>
                   <dt className="eyebrow text-faint">{head[c + 1]}</dt>
@@ -136,7 +136,7 @@ export function Block({ block }: { block: LegalBlock }) {
         <Text>{block.note}</Text>
       </p>
       {block.action === "cookie-preferences" ? (
-        <CookiePreferencesButton className="mt-6 inline-flex h-11 items-center rounded-full bg-white px-5 text-[0.92rem] font-medium text-ink transition-colors hover:bg-violet-50" />
+        <CookiePreferencesButton className="mt-6 inline-flex h-11 items-center rounded-full bg-white px-5 text-ui font-medium text-ink transition-colors hover:bg-violet-50" />
       ) : null}
     </aside>
   );

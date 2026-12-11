@@ -70,7 +70,7 @@ export function Trust() {
           lead="Copying a voice is a serious thing. These rules are part of how Voctan works, not settings you can turn off."
         />
 
-        <ul className="mt-12 space-y-3">
+        <ul className="mt-10 space-y-3 lg:mt-12">
           {RULES.map((rule) => (
             <li
               key={rule.title}
@@ -82,7 +82,7 @@ export function Trust() {
                 <rule.icon aria-hidden className="size-5" />
               </span>
               <div>
-                <h3 className="text-[1.05rem] font-semibold tracking-[-0.01em] text-ink">{rule.title}</h3>
+                <h3 className="text-title font-semibold tracking-[-0.01em] text-ink">{rule.title}</h3>
                 <p className="mt-1 leading-relaxed text-pretty text-muted">{rule.text}</p>
               </div>
             </li>
@@ -92,7 +92,7 @@ export function Trust() {
         <Link
           data-reveal
           href={legal.privacy}
-          className="group mt-8 inline-flex items-center gap-2 border-b border-ink/25 pb-1 text-[0.95rem] font-medium text-ink transition-colors hover:border-ink"
+          className="group mt-8 inline-flex items-center gap-2 border-b border-ink/25 pb-1 text-base font-medium text-ink transition-colors hover:border-ink"
         >
           Read the privacy policy
           <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" />

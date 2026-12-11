@@ -28,7 +28,7 @@ const PLACEHOLDER: Record<Topic, string> = {
 };
 
 const input =
-  "w-full rounded-2xl border border-ink/10 bg-white px-4 text-[0.98rem] text-ink transition-[border-color,box-shadow] placeholder:text-faint focus:border-violet-400 focus:ring-4 focus:ring-violet-200/60 focus:outline-none";
+  "w-full rounded-2xl border border-ink/10 bg-white px-4 text-base text-ink transition-[border-color,box-shadow] placeholder:text-faint focus:border-violet-400 focus:ring-4 focus:ring-violet-200/60 focus:outline-none";
 
 function Chip({
   type,
@@ -57,7 +57,7 @@ function Chip({
       />
       <span
         className={cn(
-          "inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[0.9rem] transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 peer-focus-visible:ring-offset-2",
+          "inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 peer-focus-visible:ring-offset-2",
           checked
             ? "border-transparent bg-charcoal text-white"
             : "border-ink/10 bg-white text-ink-soft hover:border-ink/25 hover:text-ink",
@@ -120,7 +120,7 @@ function PhoneField({
         Phone
       </span>
       <div className="mt-2 flex h-12 rounded-2xl border border-ink/10 bg-white transition-[border-color,box-shadow] focus-within:border-violet-400 focus-within:ring-4 focus-within:ring-violet-200/60">
-        <label className="relative flex flex-none items-center gap-1.5 border-r border-ink/10 pr-3 pl-4 text-[0.95rem] text-ink">
+        <label className="relative flex flex-none items-center gap-1.5 border-r border-ink/10 pr-3 pl-4 text-base text-ink">
           <span className="sr-only">Country code</span>
           <span aria-hidden className="font-medium">
             {c.iso} <span className="text-ink-soft">+{c.dial}</span>
@@ -149,7 +149,7 @@ function PhoneField({
           placeholder={c.iso === "IN" ? "98765 43210" : "Phone number"}
           value={phone}
           onChange={(e) => onPhone(e.target.value)}
-          className="min-w-0 flex-1 rounded-r-2xl bg-transparent px-4 text-[0.98rem] text-ink placeholder:text-faint focus:outline-none"
+          className="min-w-0 flex-1 rounded-r-2xl bg-transparent px-4 text-base text-ink placeholder:text-faint focus:outline-none"
         />
       </div>
     </div>
@@ -297,7 +297,7 @@ export function ContactForm() {
         <span className="charcoal grid size-12 place-items-center rounded-2xl">
           <Check aria-hidden strokeWidth={2.4} className="size-5" />
         </span>
-        <p className="h-display mt-6 text-[1.7rem] text-ink">Message sent.</p>
+        <p className="h-display mt-6 text-h4 text-ink">Message sent.</p>
         <p className="mt-3 max-w-md leading-relaxed text-pretty text-muted">
           Thank you{status.name ? `, ${status.name}` : ""}. It is with the Voctan team now, and we will reply to{" "}
           <span className="font-medium text-ink">{status.email}</span>.
@@ -305,7 +305,7 @@ export function ContactForm() {
         <button
           type="button"
           onClick={() => setStatus({ state: "idle" })}
-          className="mt-7 inline-flex h-11 items-center gap-2 rounded-full border border-ink/15 px-5 text-[0.92rem] font-medium text-ink transition-colors hover:bg-ink/5"
+          className="mt-7 inline-flex h-11 items-center gap-2 rounded-full border border-ink/15 px-5 text-ui font-medium text-ink transition-colors hover:bg-ink/5"
         >
           Send another message
         </button>
@@ -341,7 +341,7 @@ export function ContactForm() {
           ))}
         </Group>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
           <TextField
             label="Your name"
             required
@@ -396,7 +396,7 @@ export function ContactForm() {
                 >
                   <span lang={l.code}>{l.native}</span>
                   {l.code !== "en" ? (
-                    <span className={cn("text-[0.78rem]", langs.includes(l.code) ? "text-white/60" : "text-faint")}>
+                    <span className={cn("text-caption", langs.includes(l.code) ? "text-white/60" : "text-faint")}>
                       {l.name}
                     </span>
                   ) : null}
@@ -440,7 +440,7 @@ export function ContactForm() {
       </div>
 
       {status.state === "failed" ? (
-        <div role="alert" className="mt-6 rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-[0.92rem]">
+        <div role="alert" className="mt-6 rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-sm">
           <p className="flex items-start gap-2 font-medium text-ink">
             <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none text-rose-600" />
             {status.error}
@@ -476,10 +476,10 @@ export function ContactForm() {
         <button
           type="submit"
           disabled={pending}
-          className="btn-charcoal group inline-flex h-12 items-center gap-2 rounded-full pr-1.5 pl-6 text-[0.95rem] font-medium disabled:cursor-wait disabled:opacity-80"
+          className="btn-charcoal group inline-flex h-11 items-center gap-2 rounded-full pr-1.5 pl-5 text-base font-medium disabled:cursor-wait disabled:opacity-80"
         >
           {pending ? "Sending" : "Send message"}
-          <span className="ml-1 grid size-9 place-items-center rounded-full bg-white text-ink transition-transform duration-300 group-hover:rotate-45">
+          <span className="ml-1 grid size-8 place-items-center rounded-full bg-white text-ink transition-transform duration-300 group-hover:rotate-45">
             {pending ? (
               <LoaderCircle aria-hidden className="size-4 animate-spin" />
             ) : (

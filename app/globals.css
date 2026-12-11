@@ -7,6 +7,8 @@
    flat black.
 ---------------------------------------------------------------- */
 @theme static {
+  /* the content column every section centres in (max-w-page) */
+  --container-page: 78rem; /* 1248 */
   --color-page: #f5f5f8; /* the one background every section shares */
   --color-space: #e9e9ec;
   --color-paper: #ffffff;
@@ -35,6 +37,69 @@
     0 1px 2px rgb(23 22 28 / 0.05), 0 12px 30px -16px rgb(40 40 70 / 0.22);
 
   --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Type scale. Spacing and the reading sizes follow sarvam.ai (Dec 2026);
+     the headline ladder steps by about 1.33 (a perfect fourth) on desktop,
+     and a gentler 1.2 on phones. Each step grows from its phone size at
+     390 px to its desktop size at 1440 px, then stops. */
+  --text-hero: clamp(
+    2.75rem,
+    1.729rem + 4.19vw,
+    5.5rem
+  ); /* 44 to 88: the title of each main page */
+  --text-hero--line-height: 1;
+  --text-h1: clamp(
+    2.25rem,
+    1.6rem + 2.667vw,
+    4rem
+  ); /* 36 to 64: closing call, document titles */
+  --text-h1--line-height: 1;
+  --text-h2: clamp(
+    1.875rem,
+    1.457rem + 1.714vw,
+    3rem
+  ); /* 30 to 48: section titles */
+  --text-h2--line-height: 1.05;
+  --text-h3: clamp(
+    1.5rem,
+    1.221rem + 1.143vw,
+    2.25rem
+  ); /* 24 to 36: product names, big cards */
+  --text-h3--line-height: 1.08;
+  --text-h4: clamp(
+    1.25rem,
+    1.111rem + 0.571vw,
+    1.625rem
+  ); /* 20 to 26: card and document headings */
+  --text-h4--line-height: 1.15;
+  --text-title: clamp(
+    1.125rem,
+    1.079rem + 0.19vw,
+    1.25rem
+  ); /* 18 to 20: card titles */
+  --text-title--line-height: 1.3;
+  --text-intro: clamp(
+    1rem,
+    0.907rem + 0.381vw,
+    1.25rem
+  ); /* 16 to 20: the lead under a page title */
+  --text-intro--line-height: 1.6;
+  --text-lead: clamp(
+    1rem,
+    0.954rem + 0.19vw,
+    1.125rem
+  ); /* 16 to 18: the lead under a section title */
+  --text-lead--line-height: 1.65;
+  --text-base: 1rem; /* 16: reading text */
+  --text-base--line-height: 1.6;
+  --text-ui: 0.9375rem; /* 15: nav links, small buttons */
+  --text-ui--line-height: 1.4;
+  --text-sm: 0.875rem; /* 14: secondary text */
+  --text-sm--line-height: 1.5;
+  --text-caption: 0.8125rem; /* 13: captions, meta */
+  --text-caption--line-height: 1.45;
+  --text-xs: 0.75rem; /* 12: mono labels, the smallest real text */
+  --text-xs--line-height: 1.4;
 }
 
 /* Four voices, one system:
@@ -51,6 +116,50 @@
     "Nirmala UI", sans-serif;
   --font-mono:
     var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+}
+
+/* ---------------------------------------------------------------
+   Page rhythm. Every section takes its side gutter and its top and
+   bottom room from here, so edges line up and the gap between any
+   two sections is the same (48 / 64 / 88 px each side of the join).
+   The content column inside is max-w-page (--container-page).
+   Sides: 20 / 32 / 44 px, then the column centres (96 px at 1440).
+---------------------------------------------------------------- */
+@utility gutter {
+  padding-inline: 1.25rem;
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2.75rem;
+  }
+}
+@utility section-y {
+  padding-block: 3rem;
+  @media (width >= 40rem) {
+    padding-block: 4rem;
+  }
+  @media (width >= 64rem) {
+    padding-block: 5.5rem;
+  }
+}
+@utility section-t {
+  padding-top: 3rem;
+  @media (width >= 40rem) {
+    padding-top: 4rem;
+  }
+  @media (width >= 64rem) {
+    padding-top: 5.5rem;
+  }
+}
+@utility section-b {
+  padding-bottom: 3rem;
+  @media (width >= 40rem) {
+    padding-bottom: 4rem;
+  }
+  @media (width >= 64rem) {
+    padding-bottom: 5.5rem;
+  }
 }
 
 /* ---------------------------------------------------------------
@@ -112,7 +221,7 @@ body {
 
 .eyebrow {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
@@ -277,6 +386,42 @@ body {
 }
 
 /* the same lines on a charcoal surface */
+/* the same lines with a hole behind a block of text (the home hero). The hole's
+   place comes from --hole-x / --hole-y / --hole-w, set by the page; its top edge
+   fades over 56px so the lines melt away just above the words */
+.frame-lines-hole {
+  --hole-fade: 56px;
+  -webkit-mask-image:
+    linear-gradient(to right, #000 25%, transparent 92%),
+    linear-gradient(to bottom, #000 50%, transparent 100%),
+    linear-gradient(to bottom, transparent, #000 var(--hole-fade));
+  mask-image:
+    linear-gradient(to right, #000 25%, transparent 92%),
+    linear-gradient(to bottom, #000 50%, transparent 100%),
+    linear-gradient(to bottom, transparent, #000 var(--hole-fade));
+  -webkit-mask-size:
+    100% 100%,
+    100% 100%,
+    var(--hole-w, 0px) 100%;
+  mask-size:
+    100% 100%,
+    100% 100%,
+    var(--hole-w, 0px) 100%;
+  -webkit-mask-position:
+    0 0,
+    0 0,
+    var(--hole-x, 0px) calc(var(--hole-y, 0px) - var(--hole-fade));
+  mask-position:
+    0 0,
+    0 0,
+    var(--hole-x, 0px) calc(var(--hole-y, 0px) - var(--hole-fade));
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  /* (right fade) and ((top-down fade) minus hole) */
+  -webkit-mask-composite: source-in, source-out;
+  mask-composite: intersect, subtract;
+}
+
 .frame-lines-light {
   --line: rgb(214 217 255 / 0.16);
 }
@@ -301,6 +446,11 @@ body {
 
 .dial-words {
   animation: spin 70s linear infinite reverse;
+}
+
+/* a small orbit turning round its own centre (Features) */
+.orbit-spin {
+  animation: spin 40s linear infinite;
 }
 
 .ring-lang {
@@ -381,6 +531,20 @@ body {
   transform-origin: center;
   animation: eq 1.15s ease-in-out infinite;
   animation-delay: var(--d, 0s);
+}
+
+/* the hero's dubbed voice note playing through (Hero, VoiceNotes) */
+.voice-played {
+  animation: voice-play 2.4s linear both;
+}
+
+@keyframes voice-play {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
 }
 
 .ping {
@@ -519,6 +683,48 @@ dialog.cookie-dialog::backdrop {
       animation-range: entry calc(var(--i) * 9%) cover calc(18% + var(--i) * 4%);
     }
   }
+}
+
+/* The same staircase in light, behind the home statement (Journey): paper-white
+   levels rising into the top-left corner of the screen. Each level is a thin
+   white veil, so they whiten towards the corner as they stack. Sized to the
+   screen and kept clear of the ring on wide screens; fades out at its foot so
+   no edge shows where the section ends. */
+.journey-terraces {
+  --s: min(96vw, 62vh);
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 160px), transparent);
+}
+@media (min-width: 640px) {
+  .journey-terraces {
+    --s: min(70vw, 72vh);
+  }
+}
+@media (min-width: 1024px) {
+  .journey-terraces {
+    --s: min(50vw, 82vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* nothing holds still, so fade the top edge too */
+  .journey-terraces {
+    mask-image: linear-gradient(to bottom, transparent, #000 140px, #000 calc(100% - 160px), transparent);
+  }
+}
+
+/* square levels stepping in by the same amount both ways, like the closing card */
+.terrace {
+  --t: calc(var(--s) * (1 - var(--i) / 10));
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--t);
+  height: var(--t);
+  border-bottom-right-radius: calc(var(--t) * 0.6);
+  background: rgb(255 255 255 / 0.4);
+  box-shadow:
+    14px 18px 34px -16px rgb(45 44 60 / 0.18),
+    1px 1px 0 rgb(31 30 38 / 0.04);
 }
 
 @keyframes steps-settle {

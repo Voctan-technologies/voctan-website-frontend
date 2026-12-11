@@ -51,13 +51,11 @@ export function LegalToc({ items }: { items: Item[] }) {
             <SiteLink
               href={`#${item.id}`}
               className={cn(
-                "flex gap-3 rounded-xl px-3 py-2 text-[0.9rem] leading-snug transition-colors",
+                "flex gap-3 rounded-xl px-3 py-2 text-sm leading-snug transition-colors",
                 on ? "bg-white text-ink shadow-soft" : "text-muted hover:text-ink",
               )}
             >
-              <span
-                className={cn("pt-px font-mono text-[11px] tracking-[0.12em]", on ? "text-violet-600" : "text-faint")}
-              >
+              <span className={cn("pt-px font-mono text-xs tracking-[0.12em]", on ? "text-violet-600" : "text-faint")}>
                 {pad(i + 1)}
               </span>
               {item.title}

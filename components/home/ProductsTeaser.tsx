@@ -48,9 +48,9 @@ export function ProductsTeaser() {
         sub: PRODUCT_LIST[0].status.label,
         lit: PRODUCT_LIST[0].lit.join(","),
       })}
-      className="relative px-5 py-24 sm:px-10 lg:px-14 lg:py-36"
+      className="relative gutter section-y"
     >
-      <div className="mx-auto grid max-w-[1240px] lg:grid-cols-[0.85fr_1.15fr]">
+      <div className="mx-auto grid max-w-page lg:grid-cols-[0.85fr_1.15fr]">
         <div className="lg:col-start-2">
           <SectionHead
             layout="stack"
@@ -58,7 +58,7 @@ export function ProductsTeaser() {
             lead="Pick the one that fits how you publish. All three use the same voice and the same ten languages."
           />
 
-          <ol className="mt-14 border-t border-ink/10">
+          <ol className="mt-10 border-t border-ink/10 lg:mt-12">
             {PRODUCT_LIST.map((p, i) => (
               <li key={p.name} data-product data-reveal className="group/row border-b border-ink/10" data-on="0">
                 <SiteLink
@@ -68,7 +68,7 @@ export function ProductsTeaser() {
                   <span className="pt-2 font-mono text-xs tracking-[0.2em] text-faint">0{i + 1}</span>
                   <div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <h3 className="h-display text-[clamp(1.9rem,3vw,2.6rem)] text-ink">{p.name}</h3>
+                      <h3 className="h-display text-h3 text-ink">{p.name}</h3>
                       <span
                         className={cn(
                           "eyebrow rounded-full px-2.5 py-1 whitespace-nowrap",

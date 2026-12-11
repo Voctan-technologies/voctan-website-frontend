@@ -35,7 +35,7 @@ function ClassVisual() {
       {/* the lecture, with the dub's captions on it */}
       <div className="charcoal relative flex min-h-32 flex-1 flex-col justify-between overflow-hidden rounded-2xl p-4">
         <p className="relative font-mono text-[11px] tracking-[0.14em] text-white/50 uppercase">Newton’s second law</p>
-        <p className="relative text-center font-serif text-[clamp(1.8rem,3vw,2.6rem)] italic">F = m × a</p>
+        <p className="relative text-center font-serif text-h3 italic">F = m × a</p>
         <p lang="ta" className="relative mx-auto w-fit rounded-lg bg-black/45 px-3 py-1.5 text-center text-sm">
           விசை என்பது நிறை மற்றும் முடுக்கத்தின் பெருக்கல்.
         </p>
@@ -153,7 +153,7 @@ export function UseCases() {
       />
 
       {/* the cards stack on top of each other as the page scrolls */}
-      <ol className="mt-12 space-y-4 lg:mt-16 lg:space-y-[12svh]">
+      <ol className="mt-10 space-y-4 lg:mt-12 lg:space-y-[12svh]">
         {INDUSTRY_LIST.map((c, i) => {
           const tone = TONE[c.id];
           const light = tone === "light";
@@ -171,12 +171,10 @@ export function UseCases() {
                     {c.who}
                     <span className="ml-auto font-mono tracking-[0.2em]">0{i + 1} / 03</span>
                   </p>
-                  <h3 className="h-display mt-auto pt-10 text-[clamp(1.9rem,3.2vw,2.7rem)] leading-[1.05]">
-                    {c.title}
-                  </h3>
+                  <h3 className="h-display mt-auto pt-10 text-h3 leading-[1.05]">{c.title}</h3>
                   <p
                     className={cn(
-                      "mt-4 max-w-md text-[1.02rem] leading-relaxed text-pretty",
+                      "mt-3 max-w-md text-base leading-relaxed text-pretty",
                       light ? "text-muted" : "text-white/70",
                     )}
                   >
@@ -209,8 +207,8 @@ export function UseCases() {
               className="rounded-[22px] border border-white bg-white/75 p-5 shadow-soft backdrop-blur-xl"
             >
               <a.icon aria-hidden className="size-5 text-violet-700" />
-              <h3 className="mt-6 text-[1.02rem] font-semibold text-ink">{a.who}</h3>
-              <p className="mt-1.5 text-[0.93rem] leading-relaxed text-pretty text-muted">{a.text}</p>
+              <h3 className="mt-6 text-title font-semibold text-ink">{a.who}</h3>
+              <p className="mt-1.5 text-base leading-relaxed text-pretty text-muted">{a.text}</p>
             </li>
           ))}
         </ul>

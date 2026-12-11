@@ -36,7 +36,7 @@ export function ButtonLink({
       href={href}
       className={cn(
         "group inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors duration-300",
-        md ? "h-12 px-6 text-[0.95rem]" : "h-10 px-4.5 text-sm",
+        md ? "h-11 px-5 text-base" : "h-10 px-4.5 text-ui",
         arrow && (md ? "pr-1.5" : "pr-1"),
         styles[variant],
         className,
@@ -47,7 +47,7 @@ export function ButtonLink({
         <span
           className={cn(
             "ml-1 grid place-items-center rounded-full transition-transform duration-300 group-hover:rotate-45",
-            md ? "size-9" : "size-8",
+            md ? "size-8" : "size-7.5",
             variant === "dark" ? "bg-white text-ink" : "bg-charcoal text-white",
           )}
         >

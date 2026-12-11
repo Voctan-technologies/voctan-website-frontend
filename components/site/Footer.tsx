@@ -19,29 +19,29 @@ function ClosingCard() {
         m: "x:.5 y:.45 r:.9 o:0 c:0",
         lit: "all",
       })}
-      className="relative px-2.5 pt-10 sm:px-4"
+      className="relative gutter section-t"
     >
-      <div className="charcoal relative mx-auto max-w-[1380px] overflow-clip rounded-[32px] text-center lg:rounded-[44px]">
+      <div className="charcoal relative mx-auto max-w-page overflow-clip rounded-[32px] text-center lg:rounded-[44px]">
         <div
           aria-hidden
           className="frame-lines frame-lines-light absolute inset-y-0 left-0 w-1/2"
         />
         <Steps className="steps-corner absolute top-0 right-0" />
-        <div className="relative mx-auto flex max-w-4xl flex-col items-center px-5 py-28 sm:px-10 sm:py-36">
+        <div className="relative mx-auto flex max-w-3xl flex-col items-center px-6 py-20 sm:px-10 sm:py-24 lg:py-28">
           <Title
             lines={["Let every viewer", "hear you in", "their language."]}
-            className="text-[clamp(2.1rem,4.8vw,4.2rem)] text-white"
+            className="text-h1 text-white"
           />
           <p
             data-reveal
-            className="mt-7 max-w-md text-[1.05rem] leading-relaxed text-pretty text-white/65"
+            className="mt-5 max-w-md text-lead text-pretty text-white/65"
           >
             Tell us what you publish and who watches it. We will send you a dub
             in your own voice.
           </p>
           <div
             data-reveal
-            className="mt-10 flex flex-wrap items-center justify-center gap-3"
+            className="mt-8 flex flex-wrap items-center justify-center gap-3"
           >
             <ButtonLink href="/contact" variant="light" arrow>
               Request early access
@@ -74,11 +74,11 @@ export function Footer({ closing = true }: { closing?: boolean }) {
               m: "x:.5 y:.45 r:.9 c:0 o:0",
             }))}
         className={cn(
-          "relative overflow-hidden px-5 sm:px-10 lg:px-14",
-          closing ? "pt-20" : "border-t border-ink/8 pt-16",
+          "relative gutter section-t overflow-hidden",
+          !closing && "border-t border-ink/8",
         )}
       >
-        <div className="mx-auto max-w-[1240px]">
+        <div className="mx-auto max-w-page">
           <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
             <div>
               <SiteLink href="/#top" className="text-ink">
@@ -91,7 +91,7 @@ export function Footer({ closing = true }: { closing?: boolean }) {
             </div>
 
             <nav aria-label="Footer">
-              <ul className="flex flex-wrap gap-x-8 gap-y-3 text-[1.05rem]">
+              <ul className="flex flex-wrap gap-x-8 gap-y-3 text-base">
                 {navLinks.map((link) => (
                   <li key={link.label}>
                     <SiteLink
@@ -106,7 +106,7 @@ export function Footer({ closing = true }: { closing?: boolean }) {
             </nav>
           </div>
 
-          <div className="mt-14 flex flex-col gap-4 border-t border-ink/10 pt-6 text-sm text-faint sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-12 flex flex-col gap-4 border-t border-ink/10 pt-6 text-sm text-faint sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 Voctan. Made in India, for every Indian language.</p>
             <ul aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
               <li>
@@ -136,9 +136,9 @@ export function Footer({ closing = true }: { closing?: boolean }) {
       {/* the oversized wordmark that closes the page: faint white on a dark band from edge to edge, fading out at the bottom */}
       <div
         aria-hidden
-        className="mt-10 bg-[linear-gradient(to_bottom,#2d2c35,#1c1b22)] px-5 pt-12 sm:px-10 sm:pt-16 lg:px-14 lg:pt-20"
+        className="mt-10 gutter bg-[linear-gradient(to_bottom,#2d2c35,#1c1b22)] pt-12 sm:pt-16 lg:pt-20"
       >
-        <div className="mx-auto max-w-[1240px] [mask-image:linear-gradient(to_bottom,#000_15%,transparent_95%)]">
+        <div className="mx-auto max-w-page [mask-image:linear-gradient(to_bottom,#000_15%,transparent_95%)]">
           <span className="wordmark block w-full text-white/[0.1]" />
         </div>
       </div>

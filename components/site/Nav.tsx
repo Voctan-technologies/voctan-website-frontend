@@ -120,7 +120,7 @@ export function Nav() {
           "mx-auto flex h-14 items-center justify-between rounded-full transition-[max-width,background-color,box-shadow,padding] duration-500 ease-[var(--ease-out-soft)]",
           compact
             ? "max-w-[1000px] bg-white/90 pr-2 pl-5 shadow-[0_18px_40px_-20px_rgb(20_20_40/0.45)] ring-1 ring-ink/5 backdrop-blur-xl"
-            : "max-w-[1300px] bg-transparent px-2 sm:px-6",
+            : "max-w-[calc(var(--container-page)+4rem)] bg-transparent px-2 sm:px-5 lg:px-8",
         )}
       >
         <SiteLink href="/#top" className="text-ink">
@@ -139,7 +139,7 @@ export function Nav() {
                 href={link.href}
                 current={link.href === pathname}
                 className={cn(
-                  "block rounded-full px-4 py-2 text-[0.92rem] transition-colors",
+                  "block rounded-full px-4 py-2 text-ui transition-colors",
                   link.href === pathname ? "bg-ink/6 text-ink" : "text-ink-soft hover:text-ink",
                 )}
               >

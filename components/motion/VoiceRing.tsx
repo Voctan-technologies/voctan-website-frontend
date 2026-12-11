@@ -54,8 +54,11 @@ const INNER = Array.from({ length: 96 }, (_, i) => {
   return [C + r0 * Math.cos(a), C + r0 * Math.sin(a), C + r1 * Math.cos(a), C + r1 * Math.sin(a)];
 });
 
-const WORD_PATH = `M ${C + R_WORDS} ${C} A ${R_WORDS} ${R_WORDS} 0 1 0 ${C - R_WORDS} ${C} A ${R_WORDS} ${R_WORDS} 0 1 0 ${C + R_WORDS} ${C}`;
-const REPEAT = 3;
+/** Two rounds of the ten languages, evenly spaced. */
+const WORDS = [...ALL_LANGUAGES, ...ALL_LANGUAGES];
+const WORD_STEP = 360 / WORDS.length;
+/** The bottom of the word track, left to right: a word on it stands upright. Each word is turned into place. */
+const WORD_ARC = `M ${C - R_WORDS} ${C} A ${R_WORDS} ${R_WORDS} 0 0 0 ${C + R_WORDS} ${C}`;
 
 function barEnd(i: number, extra: number) {
   const r = R_BARS + Math.max(4, GROUP[i % 3] + extra);
@@ -147,10 +150,10 @@ export function VoiceRing() {
       }
       if (sub.current && s.sub !== undefined) sub.current.textContent = s.sub;
       const lit = new Set(s.lit ?? []);
-      svg.current?.querySelectorAll<SVGTSpanElement>("tspan[data-code]").forEach((t) => {
+      svg.current?.querySelectorAll<SVGTextElement>("text[data-code]").forEach((t) => {
         const on = lit.has(t.dataset.code ?? "");
-        t.setAttribute("fill-opacity", on ? "1" : "0.5");
-        t.setAttribute("font-weight", on ? "700" : "400");
+        t.setAttribute("fill-opacity", on ? "1" : "0.55");
+        t.setAttribute("font-weight", on ? "700" : "500");
       });
     });
   }, []);
@@ -316,10 +319,12 @@ export function VoiceRing() {
                 <stop offset="80%" stopColor="#a3a9e5" />
                 <stop offset="100%" stopColor="#c2c6f0" />
               </radialGradient>
-              <path id="ring-word-path" d={WORD_PATH} />
+              <path id="ring-word-arc" d={WORD_ARC} />
             </defs>
 
             <circle cx={C} cy={C} r={R_FILL} fill="url(#ring-fill)" style={{ opacity: "var(--f, 1)" }} />
+            {/* a darker track under the languages, so they read */}
+            <circle cx={C} cy={C} r={R_WORDS} stroke="#4d5186" strokeOpacity="0.2" strokeWidth="40" />
             {[26, 50, 96, 154, 218, 290, 360].map((d, k) => (
               <circle
                 key={d}
@@ -345,9 +350,9 @@ export function VoiceRing() {
                     y1={(C + R_BARS * Math.sin(a)).toFixed(1)}
                     x2={x2.toFixed(1)}
                     y2={y2.toFixed(1)}
-                    stroke="#7f85d5"
+                    stroke="#6c71c6"
                     strokeOpacity="0.95"
-                    strokeWidth="3.6"
+                    strokeWidth="4"
                     strokeLinecap="round"
                   />
                 );
@@ -371,18 +376,23 @@ export function VoiceRing() {
             </g>
 
             <g className="dial-words">
-              <text fill="#fff" fontSize="16" letterSpacing="0.5">
-                <textPath href="#ring-word-path">
-                  {Array.from({ length: REPEAT }, (_, k) =>
-                    ALL_LANGUAGES.map((l) => (
-                      <tspan key={`${k}-${l.code}`} className="ring-lang" data-code={l.code} fillOpacity="0.5">
-                        {l.native}
-                        {"\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0"}
-                      </tspan>
-                    )),
-                  )}
-                </textPath>
-              </text>
+              {WORDS.map((l, k) => (
+                <text
+                  key={`${k}-${l.code}`}
+                  data-code={l.code}
+                  transform={`rotate(${(k * WORD_STEP).toFixed(2)} ${C} ${C})`}
+                  fill="#fff"
+                  fillOpacity="0.55"
+                  fontSize="18"
+                  fontWeight="500"
+                  letterSpacing="0.4"
+                  className="ring-lang"
+                >
+                  <textPath href="#ring-word-arc" startOffset="50%" textAnchor="middle" dominantBaseline="middle">
+                    {l.native}
+                  </textPath>
+                </text>
+              ))}
             </g>
           </svg>
         </div>

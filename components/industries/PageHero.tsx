@@ -20,12 +20,12 @@ export function PageHero() {
         sub: "languages, one voice",
         lit: "all",
       })}
-      className="relative flex min-h-[max(640px,100svh)] flex-col justify-center px-5 pt-32 pb-20 sm:px-10 lg:px-14"
+      className="relative flex min-h-[max(640px,100svh)] flex-col justify-end gutter pt-32 section-b"
     >
-      <div className="mx-auto w-full max-w-[1240px]">
+      <div className="mx-auto w-full max-w-page">
         <div className="max-w-[640px]">
-          <Title as="h1" lines={["One voice.", "Every room."]} className="text-[clamp(2.7rem,6.4vw,5.6rem)] text-ink" />
-          <p data-reveal className="mt-7 max-w-[520px] text-[1.08rem] leading-relaxed text-pretty text-ink-soft">
+          <Title as="h1" lines={["One voice.", "Every room."]} className="text-hero text-ink" />
+          <p data-reveal className="mt-6 max-w-[520px] text-intro text-pretty text-ink-soft">
             How one recording of you becomes ten languages, the three products built on it, and the rooms it is made
             for: classrooms, arenas and studios.
           </p>
@@ -35,10 +35,10 @@ export function PageHero() {
               <li key={item.n}>
                 <SiteLink
                   href={item.href}
-                  className="flex h-full items-center justify-between gap-3 rounded-2xl border border-white bg-white/70 px-4 py-3.5 text-[0.95rem] font-medium text-ink shadow-soft backdrop-blur-xl transition-colors hover:bg-white"
+                  className="flex h-full items-center justify-between gap-3 rounded-2xl border border-white bg-white/70 px-4 py-3.5 text-base font-medium text-ink shadow-soft backdrop-blur-xl transition-colors hover:bg-white"
                 >
                   {item.label}
-                  <span className="font-mono text-[11px] tracking-[0.18em] text-faint">{item.n}</span>
+                  <span className="font-mono text-xs tracking-[0.18em] text-faint">{item.n}</span>
                 </SiteLink>
               </li>
             ))}

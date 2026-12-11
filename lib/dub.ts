@@ -1,60 +1,31 @@
 /*
-  The dub page's link to the dubbing service. Everything the page sends and
-  receives goes through here, shaped like the job contract in the backend
-  blueprint (BharatDUB/docs/aditya/BACKEND_BLUEPRINT.md, sections 5 and 9),
-  so connecting the real API later changes this file only.
-
-  Until NEXT_PUBLIC_DUB_API_URL is set, startDub runs a preview in the browser:
-  it plays the real stages with made-up timing and uploads nothing.
+  What the dub screens share: the pipeline's stages, how each status reads,
+  credits, and the API's language codes ("ta-IN") shown with the site's names
+  and scripts. The calls themselves live in lib/api.ts.
 */
 
-import { ALL_LANGUAGES } from "@/lib/languages";
+import type { ApiLanguage, Job, JobEvent, JobStatus, LanguageStatus } from "@/lib/api";
+import { ALL_LANGUAGES, type Language } from "@/lib/languages";
 
-export const DUB_API = process.env.NEXT_PUBLIC_DUB_API_URL ?? "";
-export const isPreview = !DUB_API;
+/** Accepted by the API (docs/API.md, uploads). */
+export const ACCEPT = ["video/mp4", "video/quicktime", "video/webm", "video/x-matroska", "video/x-m4v"];
+export const ACCEPT_EXT = /\.(mp4|mov|webm|mkv|m4v)$/i;
+export const ACCEPT_ATTR = [...ACCEPT, ".mp4", ".mov", ".webm", ".mkv", ".m4v"].join(",");
 
-/** Product rules from the blueprint (5.4). */
-export const LIMITS = {
-  seconds: 5 * 60,
-  bytes: 300 * 1024 * 1024,
-  languages: 5,
-  glossaryTerms: 20,
-};
+/** Words the person can keep from being translated, per dub. */
+export const GLOSSARY_MAX = 20;
 
-export const ACCEPT = ["video/mp4", "video/quicktime", "video/webm"];
-export const ACCEPT_EXT = /\.(mp4|mov|webm)$/i;
-
-/** 1 credit = 1 second of video per language. */
+/** 1 credit = 1 second of video in 1 language, rounded up. */
 export const creditsFor = (seconds: number, languages: number) => Math.ceil(seconds) * languages;
 
-/** The site's language codes ("ta") as the API's locales ("ta-IN"). */
-export const toLocale = (code: string) => `${code}-IN`;
-
-export const DUB_LANGUAGES = ALL_LANGUAGES;
-
-export type VoiceMode = "fromVideo" | "profile" | "stock";
-
-/** Shown next to the tick box and stored word for word with the consent record. */
-export const VOICE_CONSENT =
-  "The voice in this video is mine, or I have the speaker's permission, and I agree that Voctan may make a copy of it to dub this video.";
-
-export type DubRequest = {
-  file: File;
-  durationS: number;
-  /** Site codes; sent as locales. */
-  langs: string[];
-  voice: { mode: VoiceMode; profileId?: string; consent?: true };
-  ownsVideo: true;
-  keepBackground: boolean;
-  glossary: string[];
-};
-
-/** The pipeline's stages, in order (worker → API progress events). */
-export const STAGES = [
+/** The pipeline's stages, in order: four for the whole video, then five for each language. */
+export const JOB_STAGES = [
   { key: "extract", label: "Extract audio" },
   { key: "separate", label: "Separate voice and background" },
   { key: "segment", label: "Find speech" },
   { key: "transcribe", label: "Transcribe" },
+] as const;
+export const LANGUAGE_STAGES = [
   { key: "translate", label: "Translate" },
   { key: "voice", label: "Speak each line" },
   { key: "fit", label: "Fit lines to timing" },
@@ -62,71 +33,72 @@ export const STAGES = [
   { key: "render", label: "Render video and subtitles" },
 ] as const;
 
-export type StageKey = (typeof STAGES)[number]["key"];
-export type StageStatus = "waiting" | "running" | "done" | "skipped" | "failed";
-export type LanguageStatus = "waiting" | "running" | "done" | "failed";
-export type JobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
+export const JOB_TITLE: Record<JobStatus, string> = {
+  queued: "Waiting",
+  running: "Dubbing",
+  done: "Ready",
+  partial: "Partly ready",
+  failed: "Stopped",
+  cancelled: "Cancelled",
+  expired: "Expired",
+};
 
-/** Mirrors the worker's progress events (blueprint 9.3). */
-export type DubEvent =
-  | { type: "stage"; stage: StageKey; status: StageStatus }
-  | { type: "progress"; progress: number }
-  | { type: "language"; lang: string; status: LanguageStatus }
-  | { type: "status"; status: JobStatus; error?: string };
+export const LANGUAGE_TEXT: Record<LanguageStatus, string> = {
+  queued: "Waiting",
+  running: "Dubbing",
+  done: "Ready",
+  failed: "Failed",
+  cancelled: "Cancelled",
+};
 
-export type DubRun = { jobId: string; cancel: () => void };
+export const isLive = (s: JobStatus) => s === "queued" || s === "running";
 
-/**
- * Starts a dub and reports progress through `onEvent` until a final status.
- * Connected version (to build): POST /v1/uploads → PUT the file to the signed
- * link → POST /v1/jobs {uploadId, targetLangs, ownsVideo, voice} → listen to
- * the job's event stream; cancel is DELETE /v1/jobs/:id.
- */
-export async function startDub(req: DubRequest, onEvent: (e: DubEvent) => void): Promise<DubRun> {
-  if (!isPreview) throw new Error("The dubbing service client is not built yet.");
-  return preview(req, onEvent);
+/** "ta-IN" with the site's own name and script when we have them, the API's otherwise. */
+export function languageOf(code: string, fromApi?: ApiLanguage[]): Language {
+  const short = code.split("-")[0].toLowerCase();
+  const site = ALL_LANGUAGES.find((l) => l.code === short);
+  const api = fromApi?.find((l) => l.code === code);
+  return {
+    code: short,
+    name: site?.name ?? api?.name ?? code,
+    native: site?.native ?? api?.native ?? code,
+    line: site?.line ?? "",
+  };
 }
 
-/** Plays the stages with short made-up timings. Nothing leaves the browser. */
-function preview(req: DubRequest, onEvent: (e: DubEvent) => void): DubRun {
-  const timers: number[] = [];
-  let stopped = false;
-  const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(() => !stopped && fn(), ms));
-
-  const stages = STAGES.map((s) => s.key);
-  const step = 1300;
-  let t = 400;
-  at(0, () => onEvent({ type: "status", status: "queued" }));
-  at(t, () => onEvent({ type: "status", status: "running" }));
-
-  stages.forEach((stage, i) => {
-    if (stage === "separate" && !req.keepBackground) {
-      at(t, () => onEvent({ type: "stage", stage, status: "skipped" }));
-      return;
-    }
-    at(t, () => {
-      onEvent({ type: "stage", stage, status: "running" });
-      if (stage === "voice") req.langs.forEach((lang) => onEvent({ type: "language", lang, status: "running" }));
-    });
-    t += step;
-    at(t, () => {
-      onEvent({ type: "stage", stage, status: "done" });
-      onEvent({ type: "progress", progress: (i + 1) / stages.length });
-    });
-  });
-
-  // languages finish one after another during the render
-  req.langs.forEach((lang, i) =>
-    at(t - step + ((i + 1) * step) / req.langs.length, () => onEvent({ type: "language", lang, status: "done" })),
-  );
-  at(t + 200, () => onEvent({ type: "status", status: "done" }));
-
-  return {
-    jobId: `preview-${Date.now().toString(36)}`,
-    cancel: () => {
-      stopped = true;
-      timers.forEach(clearTimeout);
-      onEvent({ type: "status", status: "cancelled" });
-    },
-  };
+/** Folds one progress event into the job on screen. */
+export function applyEvent(job: Job, e: JobEvent): Job {
+  switch (e.type) {
+    case "snapshot":
+      return e.job;
+    case "started":
+      return { ...job, status: "running", queuePosition: null };
+    case "stage":
+      return {
+        ...job,
+        status: job.status === "queued" ? "running" : job.status,
+        stage: e.status === "running" ? e.stage : job.stage,
+        stages: { ...job.stages, [e.stage]: e.status },
+      };
+    case "progress":
+      return { ...job, progress: Math.max(job.progress, e.progress) };
+    case "language":
+      return {
+        ...job,
+        languages: job.languages.map((l) =>
+          l.lang === e.lang ? { ...l, status: e.status, hasOutput: l.hasOutput || e.status === "done" } : l,
+        ),
+      };
+    case "warning":
+      return { ...job, warnings: [...job.warnings, e.message] };
+    case "status":
+      return {
+        ...job,
+        status: e.status,
+        error: e.error ?? job.error,
+        progress: e.status === "done" ? 1 : job.progress,
+      };
+    default:
+      return job;
+  }
 }

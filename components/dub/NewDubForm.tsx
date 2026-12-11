@@ -17,17 +17,22 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import {
-  ACCEPT,
-  ACCEPT_EXT,
-  creditsFor,
-  DUB_LANGUAGES,
-  LIMITS,
-  VOICE_CONSENT,
-  type DubRequest,
-  type VoiceMode,
-} from "@/lib/dub";
+import { ACCEPT, ACCEPT_ATTR, ACCEPT_EXT, creditsFor, GLOSSARY_MAX, languageOf } from "@/lib/dub";
 import { fmtBytes, fmtTime } from "./format";
+import { useSession } from "./Session";
+
+/** "profile" (a saved voice) is not in the API yet; it shows as coming soon. */
+type VoiceChoice = "fromVideo" | "profile" | "stock";
+
+/** What the form hands over to start a dub. Language codes are the API's ("ta-IN"). */
+export type DubRequest = {
+  file: File;
+  /** null when this browser cannot read the file's length; the API reads it either way. */
+  durationS: number | null;
+  langs: string[];
+  voice: { mode: "stock" } | { mode: "fromVideo"; consent: true };
+  glossary: string[];
+};
 
 const MODES = [
   {
@@ -41,7 +46,7 @@ const MODES = [
   { id: "class", label: "Live class", text: "Dub a class or a talk in real time.", icon: Presentation, ready: false },
 ];
 
-const VOICES: { id: VoiceMode; label: string; text: string; icon: typeof UserRound; ready: boolean }[] = [
+const VOICES: { id: VoiceChoice; label: string; text: string; icon: typeof UserRound; ready: boolean }[] = [
   {
     id: "fromVideo",
     label: "Voice from this video",
@@ -73,7 +78,7 @@ function Step({ n, title, aside, children }: { n: number; title: string; aside?:
         <span className="grid size-7 flex-none place-items-center rounded-full bg-charcoal font-mono text-xs text-white">
           {n}
         </span>
-        <h2 id={`step-${n}`} className="text-[1.05rem] font-semibold tracking-[-0.01em] text-ink">
+        <h2 id={`step-${n}`} className="text-lead font-semibold tracking-[-0.01em] text-ink">
           {title}
         </h2>
         {aside ? <div className="ml-auto text-sm text-faint">{aside}</div> : null}
@@ -93,7 +98,7 @@ function Tick({
   children: ReactNode;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 text-[0.9rem] leading-relaxed text-ink-soft">
+    <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-ink-soft">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span
         aria-hidden
@@ -112,8 +117,8 @@ function Tick({
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
-      <dt className="flex-none text-[0.88rem] whitespace-nowrap text-muted">{label}</dt>
-      <dd className="text-right text-[0.9rem] font-medium text-ink">{children}</dd>
+      <dt className="flex-none text-sm whitespace-nowrap text-muted">{label}</dt>
+      <dd className="text-right text-sm font-medium text-ink">{children}</dd>
     </div>
   );
 }
@@ -122,32 +127,39 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
  * The "new dub" form: mode, video, languages, voice, sound and words, with a
  * summary beside it that prices the dub and starts it.
  */
-export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string) => void }) {
+export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) {
+  const { me, languages } = useSession();
+  const limits = me.limits;
+  const maxLangs = limits.maxLanguagesPerJob;
+  const minutes = Math.round(limits.maxVideoSeconds / 60);
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
   const [duration, setDuration] = useState<number | null>(null);
+  // some files (MKV, for one) play nowhere in the browser; the API still reads their length
+  const [unreadable, setUnreadable] = useState(false);
   const [fileError, setFileError] = useState("");
   const [drag, setDrag] = useState(false);
   const [langs, setLangs] = useState<string[]>([]);
-  const [voice, setVoice] = useState<VoiceMode>("fromVideo");
+  const [voice, setVoice] = useState<VoiceChoice>("fromVideo");
   const [consent, setConsent] = useState(false);
-  const [keepBackground, setKeepBackground] = useState(true);
   const [glossary, setGlossary] = useState<string[]>([]);
   const [term, setTerm] = useState("");
   const [owns, setOwns] = useState(false);
 
-  // the link to the picked file is ours to release, unless a started dub took it over
-  const handedOff = useRef("");
-  useEffect(() => () => void (url && url !== handedOff.current && URL.revokeObjectURL(url)), [url]);
+  // the preview link to the picked file is released when it changes or the form goes away
+  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
 
   const pick = (f: File | undefined) => {
     if (!f) return;
     setFileError("");
-    if (!ACCEPT.includes(f.type) && !ACCEPT_EXT.test(f.name)) return setFileError("Use an MP4, MOV or WebM video.");
-    if (f.size > LIMITS.bytes) return setFileError(`This file is ${fmtBytes(f.size)}. The limit is 300 MB.`);
+    if (!ACCEPT.includes(f.type) && !ACCEPT_EXT.test(f.name))
+      return setFileError("Use an MP4, MOV, WebM, MKV or M4V video.");
+    if (f.size > limits.maxUploadBytes)
+      return setFileError(`This file is ${fmtBytes(f.size)}. The limit is ${fmtBytes(limits.maxUploadBytes)}.`);
     setFile(f);
     setDuration(null);
+    setUnreadable(false);
     setUrl(URL.createObjectURL(f));
   };
 
@@ -155,14 +167,15 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
     setFile(null);
     setUrl("");
     setDuration(null);
+    setUnreadable(false);
     if (input.current) input.current.value = "";
   };
 
   const onMeta = (v: HTMLVideoElement) => {
     const d = v.duration;
     if (!Number.isFinite(d)) return;
-    if (d > LIMITS.seconds + 0.5) {
-      setFileError(`This video is ${fmtTime(d)} long. The limit is 5 minutes.`);
+    if (d > limits.maxVideoSeconds + 0.5) {
+      setFileError(`This video is ${fmtTime(d)} long. The limit is ${fmtTime(limits.maxVideoSeconds)}.`);
       clear();
       return;
     }
@@ -171,46 +184,47 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
   };
 
   const toggleLang = (code: string) =>
-    setLangs((l) => (l.includes(code) ? l.filter((c) => c !== code) : l.length < LIMITS.languages ? [...l, code] : l));
+    setLangs((l) => (l.includes(code) ? l.filter((c) => c !== code) : l.length < maxLangs ? [...l, code] : l));
 
   const addTerm = () => {
     const t = term.trim().slice(0, 60);
-    if (t && !glossary.some((g) => g.toLowerCase() === t.toLowerCase()) && glossary.length < LIMITS.glossaryTerms)
+    if (t && !glossary.some((g) => g.toLowerCase() === t.toLowerCase()) && glossary.length < GLOSSARY_MAX)
       setGlossary([...glossary, t]);
     setTerm("");
   };
 
+  const balance = me.credits.balance;
   const credits = duration ? creditsFor(duration, langs.length) : 0;
-  const missing = !file
-    ? "Add a video to start."
-    : duration === null
-      ? "Reading the video."
-      : !langs.length
-        ? "Pick at least one language."
-        : voice === "fromVideo" && !consent
-          ? "Tick the voice permission."
-          : !owns
-            ? "Confirm the video is yours to dub."
-            : "";
+  const busyFull = limits.activeJobs >= limits.maxActiveJobs;
+  const missing = busyFull
+    ? `You have ${limits.activeJobs} dubs running, the most at once. Start this one when one of them ends.`
+    : !file
+      ? "Add a video to start."
+      : duration === null && !unreadable
+        ? "Reading the video."
+        : !langs.length
+          ? "Pick at least one language."
+          : voice === "fromVideo" && !consent
+            ? "Tick the voice permission."
+            : !owns
+              ? "Confirm the video is yours to dub."
+              : credits > balance
+                ? `This dub needs ${credits.toLocaleString("en-IN")} credits; you have ${balance.toLocaleString("en-IN")}.`
+                : "";
 
   const start = () => {
-    if (missing || !file || !duration) return;
-    handedOff.current = url;
-    onStart(
-      {
-        file,
-        durationS: duration,
-        langs,
-        voice: voice === "fromVideo" ? { mode: voice, consent: true } : { mode: voice },
-        ownsVideo: true,
-        keepBackground,
-        glossary,
-      },
-      url,
-    );
+    if (missing || !file || voice === "profile") return;
+    onStart({
+      file,
+      durationS: duration,
+      langs,
+      voice: voice === "fromVideo" ? { mode: "fromVideo", consent: true } : { mode: "stock" },
+      glossary,
+    });
   };
 
-  const chosen = DUB_LANGUAGES.filter((l) => langs.includes(l.code));
+  const available = languages.languages.map((l) => ({ api: l.code, ...languageOf(l.code, languages.languages) }));
+  const chosen = available.filter((l) => langs.includes(l.api));
 
   return (
     <div className="space-y-6">
@@ -247,7 +261,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
                   </span>
                 ) : null}
               </span>
-              <span className={cn("mt-1 block text-[0.84rem] leading-snug", m.ready ? "text-white/65" : "text-faint")}>
+              <span className={cn("mt-1 block text-caption leading-snug", m.ready ? "text-white/65" : "text-faint")}>
                 {m.text}
               </span>
             </span>
@@ -255,10 +269,10 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
         ))}
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           {/* 1. video */}
-          <Step n={1} title="Your video" aside="Up to 5 min, 300 MB">
+          <Step n={1} title="Your video" aside={`Up to ${minutes} min, ${fmtBytes(limits.maxUploadBytes)}`}>
             {file ? (
               <div className="flex flex-col gap-4 rounded-2xl bg-sunken p-3 sm:flex-row sm:items-center">
                 <video
@@ -267,25 +281,27 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
                   playsInline
                   preload="metadata"
                   onLoadedMetadata={(e) => onMeta(e.currentTarget)}
-                  onError={() => {
-                    setFileError("We could not read this video. Try exporting it as an MP4.");
-                    clear();
-                  }}
+                  onError={() => setUnreadable(true)}
                   className="aspect-video w-full flex-none rounded-xl bg-charcoal object-cover sm:w-44"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-ink">{file.name}</p>
-                  <p className="mt-1 font-mono text-[0.8rem] text-faint">
+                  <p className="mt-1 font-mono text-caption text-faint">
                     {fmtBytes(file.size)}
                     <span className="mx-2 text-ink/15">|</span>
-                    {duration === null ? "reading length" : fmtTime(duration)}
+                    {duration !== null ? fmtTime(duration) : unreadable ? "length checked on upload" : "reading length"}
                   </p>
+                  {unreadable ? (
+                    <p className="mt-1.5 text-caption leading-snug text-muted">
+                      This browser cannot preview the file. It still uploads; we read its length and price it then.
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => input.current?.click()}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[0.85rem] font-medium text-ink ring-1 ring-ink/10 hover:bg-ink/[0.03]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-medium text-ink ring-1 ring-ink/10 hover:bg-ink/[0.03]"
                   >
                     <RefreshCw aria-hidden className="size-3.5" />
                     Replace
@@ -326,41 +342,43 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
                   <Upload aria-hidden className="size-5" />
                 </span>
                 <p className="mt-4 font-medium text-ink">Drop a video here, or choose a file</p>
-                <p className="mt-1 text-[0.88rem] text-muted">MP4, MOV or WebM. Up to 5 minutes and 300 MB.</p>
+                <p className="mt-1 text-sm text-muted">
+                  MP4, MOV, WebM, MKV or M4V. Up to {minutes} minutes and {fmtBytes(limits.maxUploadBytes)}.
+                </p>
               </div>
             )}
             <input
               ref={input}
               type="file"
-              accept={[...ACCEPT, ".mp4", ".mov", ".webm"].join(",")}
+              accept={ACCEPT_ATTR}
               className="sr-only"
               tabIndex={-1}
               onChange={(e) => pick(e.target.files?.[0])}
             />
             {fileError ? (
-              <p role="alert" className="mt-3 text-[0.88rem] text-rose-600">
+              <p role="alert" className="mt-3 text-sm text-rose-600">
                 {fileError}
               </p>
             ) : null}
           </Step>
 
           {/* 2. languages */}
-          <Step n={2} title="Languages" aside={`${langs.length} of ${LIMITS.languages}`}>
-            <p className="flex items-center gap-2 text-[0.88rem] text-muted">
+          <Step n={2} title="Languages" aside={`${langs.length} of ${maxLangs}`}>
+            <p className="flex items-center gap-2 text-sm text-muted">
               <ScanSearch aria-hidden className="size-4 text-violet-600" />
               We detect the language spoken in the video. Pick the ones to dub it into.
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
-              {DUB_LANGUAGES.map((l) => {
-                const on = langs.includes(l.code);
-                const full = !on && langs.length >= LIMITS.languages;
+              {available.map((l) => {
+                const on = langs.includes(l.api);
+                const full = !on && langs.length >= maxLangs;
                 return (
                   <button
-                    key={l.code}
+                    key={l.api}
                     type="button"
                     aria-pressed={on}
                     disabled={full}
-                    onClick={() => toggleLang(l.code)}
+                    onClick={() => toggleLang(l.api)}
                     className={cn(
                       "relative flex flex-col items-start rounded-2xl border px-3.5 py-3 text-left transition-colors",
                       on
@@ -368,10 +386,10 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
                         : "border-ink/10 bg-white text-ink hover:border-ink/25 disabled:cursor-not-allowed disabled:opacity-45",
                     )}
                   >
-                    <span lang={l.code} className="text-[1.15rem] leading-tight">
+                    <span lang={l.code} className="text-lead leading-tight">
                       {l.native}
                     </span>
-                    <span className={cn("mt-0.5 text-[0.78rem]", on ? "text-white/60" : "text-faint")}>{l.name}</span>
+                    <span className={cn("mt-0.5 text-caption", on ? "text-white/60" : "text-faint")}>{l.name}</span>
                     {on ? (
                       <span className="absolute top-2.5 right-2.5 grid size-4.5 place-items-center rounded-full bg-white text-ink">
                         <Check strokeWidth={3} className="size-3" />
@@ -413,7 +431,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
                       <v.icon aria-hidden className="size-4 text-ink-soft" />
                       <span className="font-medium text-ink">{v.label}</span>
                     </span>
-                    <span className="mt-1.5 text-[0.84rem] leading-snug text-muted">{v.text}</span>
+                    <span className="mt-1.5 text-caption leading-snug text-muted">{v.text}</span>
                     <span
                       aria-hidden
                       className={cn(
@@ -428,36 +446,23 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
             {voice === "fromVideo" ? (
               <div className="mt-4 rounded-2xl bg-violet-50 p-4">
                 <Tick checked={consent} onChange={setConsent}>
-                  {VOICE_CONSENT}
+                  {languages.consent.voiceFromVideo}
                 </Tick>
               </div>
             ) : null}
           </Step>
 
-          {/* 4. sound and words */}
-          <Step n={4} title="Sound and words">
-            <div className="flex items-start justify-between gap-6">
-              <div>
-                <p className="font-medium text-ink">Keep background sound</p>
-                <p className="mt-1 max-w-md text-[0.86rem] leading-relaxed text-muted">
-                  Music and effects stay under the new voice. Turn it off for talks and lectures; they finish faster.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={keepBackground}
-                aria-label="Keep background sound"
-                onClick={() => setKeepBackground((v) => !v)}
-                className="switch mt-1"
-              />
-            </div>
-
-            <div className="mt-6 border-t border-ink/[0.07] pt-5">
+          {/* 4. words */}
+          <Step n={4} title="Words to keep">
+            <p className="flex items-start gap-2 text-sm leading-relaxed text-muted">
+              <Info aria-hidden className="mt-0.5 size-4 flex-none text-violet-600" />
+              Music and effects always stay under the new voice.
+            </p>
+            <div className="mt-5 border-t border-ink/[0.07] pt-5">
               <label htmlFor="glossary" className="font-medium text-ink">
                 Words to keep as they are
               </label>
-              <p className="mt-1 text-[0.86rem] text-muted">
+              <p className="mt-1 text-sm text-muted">
                 Names of people, brands or your channel. We never translate them.
               </p>
               <div className="mt-3 flex gap-2">
@@ -473,13 +478,13 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
                     }
                   }}
                   placeholder="For example, Voctan"
-                  className="h-11 min-w-0 flex-1 rounded-xl border border-ink/10 bg-white px-3.5 text-[0.95rem] text-ink placeholder:text-faint focus:border-violet-400 focus:ring-4 focus:ring-violet-200/60 focus:outline-none"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-ink/10 bg-white px-3.5 text-ui text-ink placeholder:text-faint focus:border-violet-400 focus:ring-4 focus:ring-violet-200/60 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={addTerm}
                   disabled={!term.trim()}
-                  className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-sunken px-4 text-[0.9rem] font-medium text-ink ring-1 ring-ink/10 hover:bg-ink/[0.05] disabled:opacity-50"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-sunken px-4 text-sm font-medium text-ink ring-1 ring-ink/10 hover:bg-ink/[0.05] disabled:opacity-50"
                 >
                   <Plus aria-hidden className="size-4" />
                   Add
@@ -490,7 +495,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
                   {glossary.map((g) => (
                     <li
                       key={g}
-                      className="inline-flex items-center gap-1 rounded-full bg-sunken py-1 pr-1 pl-3 text-[0.86rem] text-ink ring-1 ring-ink/[0.07]"
+                      className="inline-flex items-center gap-1 rounded-full bg-sunken py-1 pr-1 pl-3 text-sm text-ink ring-1 ring-ink/[0.07]"
                     >
                       {g}
                       <button
@@ -512,19 +517,21 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
         {/* summary */}
         <aside aria-label="Summary" className="xl:sticky xl:top-8">
           <div className="rounded-[24px] border border-ink/[0.07] bg-white p-5 shadow-[0_30px_70px_-48px_rgb(40_40_80/0.55)] sm:p-6">
-            <h2 className="h-display text-[1.35rem] text-ink">Summary</h2>
+            <h2 className="h-display text-title text-ink">Summary</h2>
             <dl className="mt-3 divide-y divide-ink/[0.07]">
               <Row label="Video">
                 <span className="block max-w-[170px] truncate">
                   {file ? file.name : <span className="text-faint">None yet</span>}
                 </span>
               </Row>
-              <Row label="Length">{duration ? fmtTime(duration) : <span className="text-faint">0:00</span>}</Row>
+              <Row label="Length">
+                {duration ? fmtTime(duration) : <span className="text-faint">{unreadable ? "On upload" : "0:00"}</span>}
+              </Row>
               <Row label="Languages">
                 {chosen.length ? (
                   <span className="flex max-w-[190px] flex-wrap justify-end gap-1">
                     {chosen.map((l) => (
-                      <span key={l.code} className="rounded-full bg-sunken px-2 py-0.5 text-[0.8rem]">
+                      <span key={l.api} className="rounded-full bg-sunken px-2 py-0.5 text-caption">
                         {l.name}
                       </span>
                     ))}
@@ -534,7 +541,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
                 )}
               </Row>
               <Row label="Voice">{VOICES.find((v) => v.id === voice)!.label}</Row>
-              <Row label="Background sound">{keepBackground ? "Kept" : "Removed"}</Row>
+              <Row label="Background sound">Kept</Row>
               <Row label="You get">
                 <span className="font-normal text-ink-soft">A video and subtitles per language</span>
               </Row>
@@ -542,21 +549,32 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
 
             <div className="mt-2 flex items-end justify-between rounded-2xl bg-sunken px-4 py-3.5">
               <div>
-                <p className="text-[0.82rem] text-muted">Credits</p>
-                <p className="font-mono text-[0.75rem] text-faint">
+                <p className="text-caption text-muted">Credits</p>
+                <p className="font-mono text-xs text-faint">
                   {duration && langs.length
                     ? `${Math.ceil(duration)} s × ${langs.length}`
-                    : "1 per second per language"}
+                    : unreadable && langs.length
+                      ? "worked out on upload"
+                      : "1 per second per language"}
                 </p>
               </div>
-              <p className="font-mono text-[1.6rem] leading-none font-medium text-ink tabular-nums">
+              <p
+                className={cn(
+                  "font-mono text-h4 leading-none font-medium tabular-nums",
+                  credits > balance ? "text-rose-600" : "text-ink",
+                )}
+              >
                 {credits.toLocaleString("en-IN")}
               </p>
             </div>
+            <p className="mt-2 px-1 text-caption text-faint">
+              Your balance: <span className="font-mono text-ink-soft">{balance.toLocaleString("en-IN")}</span>. Credits
+              are held when the dub starts; a language that fails gets them back.
+            </p>
 
             <div className="mt-5">
               <Tick checked={owns} onChange={setOwns}>
-                I own this video, or I have the rights to dub it.
+                {languages.consent.ownsVideo}
               </Tick>
             </div>
 
@@ -564,14 +582,14 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest, url: string
               type="button"
               onClick={start}
               disabled={Boolean(missing)}
-              className="btn-charcoal group mt-5 inline-flex h-12 w-full items-center justify-between rounded-full pr-1.5 pl-6 text-[0.95rem] font-medium disabled:cursor-not-allowed disabled:opacity-55"
+              className="btn-charcoal group mt-5 inline-flex h-11 w-full items-center justify-between rounded-full pr-1.5 pl-5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-55"
             >
               Start dubbing
-              <span className="grid size-9 place-items-center rounded-full bg-white text-ink transition-transform duration-300 group-hover:rotate-45">
+              <span className="grid size-8 place-items-center rounded-full bg-white text-ink transition-transform duration-300 group-hover:rotate-45">
                 <ArrowUpRight aria-hidden strokeWidth={2.2} className="size-4" />
               </span>
             </button>
-            <p aria-live="polite" className="mt-3 flex min-h-5 items-center gap-1.5 text-[0.84rem] text-faint">
+            <p aria-live="polite" className="mt-3 flex min-h-5 items-center gap-1.5 text-caption text-faint">
               {missing ? (
                 <>
                   <Info aria-hidden className="size-3.5 flex-none" />

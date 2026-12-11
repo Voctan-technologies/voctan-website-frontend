@@ -1,5 +1,5 @@
 import { Captions, Check, Music, PencilLine, RefreshCw } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Mark } from "@/components/site/Logo";
 import { Block, SectionHead } from "@/components/ui/Section";
 import { cn } from "@/lib/cn";
@@ -33,7 +33,7 @@ function Tile({
         {children}
       </div>
       <div className="p-4 sm:p-5">
-        <h3 className="text-[1.15rem] font-semibold tracking-[-0.01em] text-ink">{title}</h3>
+        <h3 className="text-title font-semibold tracking-[-0.01em] text-ink">{title}</h3>
         <p className="mt-1.5 leading-relaxed text-pretty text-muted">{text}</p>
       </div>
     </article>
@@ -59,8 +59,7 @@ function VoiceVisual() {
       <div aria-hidden className="absolute size-[19rem] rounded-full border border-dashed border-violet-300" />
       <div
         aria-hidden
-        className="dial-spin absolute size-[13rem] rounded-full border border-violet-300"
-        style={{ "--cx": "50%", "--cy": "50%" } as CSSProperties}
+        className="orbit-spin absolute size-[13rem] rounded-full border border-violet-300"
       >
         <span className="absolute -top-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full bg-violet-700" />
         <span className="absolute bottom-3 left-3 size-2 rounded-full bg-charcoal" />
@@ -132,7 +131,7 @@ function EditVisual() {
     <div className="absolute inset-0 flex flex-col justify-center gap-3 p-5">
       <div className="rounded-2xl bg-white p-3.5 shadow-soft">
         <p className="font-mono text-[11px] text-faint">Line 4 at 0:12</p>
-        <p className="mt-1.5 text-[0.95rem] leading-snug text-ink">
+        <p className="mt-1.5 text-ui leading-snug text-ink">
           Welcome to{" "}
           <span className="rounded-md bg-violet-100 px-1 py-0.5 text-violet-800">
             today’s class
@@ -199,7 +198,7 @@ function HinglishVisual() {
   ];
   return (
     <div className="flex h-full flex-col justify-center gap-5 p-6 lg:p-8">
-      <p className="flex flex-wrap gap-x-1.5 gap-y-2 text-[1.05rem] lg:text-xl">
+      <p className="flex flex-wrap gap-x-1.5 gap-y-2 text-lead lg:text-title">
         {words.map(([w, kind], i) => (
           <span
             key={i}
@@ -248,7 +247,7 @@ export function Features() {
         className="max-w-[640px]"
       />
 
-      <div className="mt-12 grid gap-4 md:grid-cols-2 lg:mt-16 lg:grid-cols-3 lg:grid-rows-2 lg:gap-5">
+      <div className="mt-10 grid gap-4 md:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:grid-rows-2 lg:gap-5">
         <div data-reveal className="md:col-span-2 lg:col-span-1 lg:row-span-2">
           <Tile
             title="Your own voice, in every language"
@@ -289,7 +288,7 @@ export function Features() {
       <div data-reveal className="mt-4 lg:mt-5">
         <article className="grid overflow-hidden rounded-[22px] border border-white bg-white/75 p-2 shadow-soft backdrop-blur-xl lg:grid-cols-[0.8fr_1.2fr]">
           <div className="flex flex-col justify-center p-5 lg:p-8">
-            <h3 className="h-display text-[1.8rem] text-ink">Hinglish, understood</h3>
+            <h3 className="h-display text-h4 text-ink">Hinglish, understood</h3>
             <p className="mt-3 max-w-md leading-relaxed text-pretty text-muted">
               Speak the way you normally do. Hindi and English in the same sentence are picked up as one line and
               translated together.

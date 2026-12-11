@@ -26,13 +26,20 @@ export function pauseScroll(paused: boolean) {
 /**
  * Scroll to `#id` on this page: smoothly through Lenis when it is running,
  * natively otherwise. Sections leave room for the nav in their own padding,
- * and pinned sections need to land exactly on their top, so no offset unless
- * the element asks for one with `scroll-margin-top` (`scroll-mt-*`).
+ * so no offset unless the element asks for one with `scroll-margin-top`
+ * (`scroll-mt-*`). A pinned section starts holding still once it is centred
+ * on screen, so it lands centred, where its scroll story begins.
  */
 export function scrollToHash(hash: string, immediate = false) {
-  const el = byId(decodeURIComponent(hash.replace(/^#/, "")));
-  if (!el) return false;
-  const offset = -(parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+  const found = byId(decodeURIComponent(hash.replace(/^#/, "")));
+  if (!found) return false;
+  const pinned = found.parentElement?.classList.contains("pin-spacer")
+    ? found
+    : found.querySelector<HTMLElement>(":scope > .pin-spacer > *");
+  // a pinned element may be position: fixed right now, so measure its spacer, which never moves
+  const el = pinned && pinned.parentElement === found.parentElement ? (pinned.parentElement as HTMLElement) : found;
+  let offset = -(parseFloat(getComputedStyle(found).scrollMarginTop) || 0);
+  if (pinned && pinned.offsetHeight < window.innerHeight) offset -= (window.innerHeight - pinned.offsetHeight) / 2;
   if (instance) {
     // measure first: right after a page change Lenis still holds the old page's height and would stop short
     instance.resize();

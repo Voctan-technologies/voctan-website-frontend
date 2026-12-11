@@ -142,11 +142,11 @@ function Panel({ p, n }: { p: Product; n: number }) {
           <span className={cn("font-mono text-xs tracking-[0.2em]", dark ? "text-white/40" : "text-faint")}>0{n}</span>
         </div>
         <p className={cn("eyebrow mt-8", dark ? "text-white/50" : "text-faint")}>{p.tag}</p>
-        <h3 className="h-display mt-3 text-[clamp(1.9rem,3vw,2.6rem)]">Voctan {p.name}</h3>
+        <h3 className="h-display mt-3 text-h3">Voctan {p.name}</h3>
         <p className={cn("mt-3 mb-6 max-w-md leading-relaxed text-pretty", dark ? "text-white/70" : "text-muted")}>
           {p.text}
         </p>
-        <ul className={cn("mt-auto space-y-2.5 text-[0.95rem]", dark ? "text-white/85" : "text-ink-soft")}>
+        <ul className={cn("mt-auto space-y-2.5 text-base", dark ? "text-white/85" : "text-ink-soft")}>
           {p.points.map((pt) => (
             <li key={pt} className="flex items-center gap-2.5">
               <span
@@ -208,7 +208,7 @@ export function Products() {
           ease: "none",
           scrollTrigger: {
             trigger: el,
-            start: "top top",
+            start: () => (el.offsetHeight > window.innerHeight ? "top top" : "center center"),
             end: () => `+=${Math.max(shift() * 1.15, window.innerHeight)}`,
             pin: true,
             scrub: 0.8,
@@ -244,21 +244,22 @@ export function Products() {
         sub: PRODUCT_LIST[0].status.label,
         lit: PRODUCT_LIST[0].lit.join(","),
       })}
-      className="relative flex flex-col justify-center overflow-hidden py-24 lg:h-svh lg:py-0 lg:pt-16"
+      className="relative overflow-hidden section-y"
     >
-      <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-10 lg:px-14">
-        <SectionHead
-          layout="stack"
-          lines={["Three ways to be heard."]}
-          lead="Pick the one that fits how you publish. All three use the same voice and the same ten languages."
-          size="text-[clamp(2rem,3.6vw,3rem)]"
-          className="max-w-[680px] gap-4"
-        />
+      <div className="gutter">
+        <div className="mx-auto max-w-page">
+          <SectionHead
+            layout="stack"
+            lines={["Three ways to be heard."]}
+            lead="Pick the one that fits how you publish. All three use the same voice and the same ten languages."
+            className="max-w-[680px] gap-4"
+          />
+        </div>
       </div>
 
       <div
         ref={track}
-        className="mt-10 flex flex-col gap-4 px-2.5 sm:px-4 lg:flex-row lg:gap-5 lg:px-[max(3.5rem,calc((100vw-1240px)/2+3.5rem))]"
+        className="mt-10 flex flex-col gap-4 px-5 sm:px-8 lg:flex-row lg:gap-5 lg:px-[max(2.75rem,calc((100vw-var(--container-page))/2))]"
       >
         <div ref={strip} className="flex flex-col gap-4 will-change-transform lg:flex-none lg:flex-row lg:gap-5">
           {PRODUCT_LIST.map((p, i) => (

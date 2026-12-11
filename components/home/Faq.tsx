@@ -38,7 +38,7 @@ export function Faq() {
     >
       <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
-          <Title lines={["Questions,", "answered."]} className="text-[clamp(2rem,4.2vw,3.4rem)] text-ink" />
+          <Title lines={["Questions,", "answered."]} className="text-h2 text-ink" />
           <p data-reveal className="mt-5 max-w-sm leading-relaxed text-muted">
             Anything else? Write to{" "}
             <a
@@ -55,7 +55,7 @@ export function Faq() {
           <div data-reveal className="divide-y divide-ink/[0.08] border-y border-ink/[0.08]">
             {FAQS.map((item) => (
               <details key={item.q} className="faq group">
-                <summary className="flex cursor-pointer items-center justify-between gap-6 py-5 text-[1.06rem] font-medium text-ink">
+                <summary className="flex cursor-pointer items-center justify-between gap-6 py-5 text-lead font-medium text-ink">
                   {item.q}
                   <span className="faq-icon grid size-8 flex-none place-items-center rounded-full bg-white text-ink ring-1 ring-ink/8 transition-all duration-300 group-hover:bg-violet-100">
                     <Plus aria-hidden className="size-4" />

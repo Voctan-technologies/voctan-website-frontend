@@ -25,6 +25,12 @@ export const navLinks = [
 
 /** The dubbing workspace, linked from the nav as "Try dubbing". */
 export const dubHref = "/dub";
+/** The dubs made so far; `?id=` opens one. */
+export const jobsHref = "/dub/jobs";
+export const jobHref = (id: string) => `${jobsHref}?id=${encodeURIComponent(id)}`;
+/** Sign in to the workspace; `next` is where to go after (a path on this site). */
+export const loginPath = "/dub/login";
+export const loginHref = (next?: string) => (next ? `${loginPath}?next=${encodeURIComponent(next)}` : loginPath);
 
 /** Product pages with their own workspace frame: the marketing nav stays off them. */
 export const appRoutes = [dubHref];
