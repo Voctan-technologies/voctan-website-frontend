@@ -15,9 +15,9 @@ export const INDUSTRY_LIST: Industry[] = [
   {
     id: "education",
     icon: GraduationCap,
-    who: "Education",
+    who: "Education & Learning",
     title: "Teach once, reach every state.",
-    text: "Lectures and live classes reach each student in their own language, still in the teacher’s voice. One recording serves every classroom.",
+    text: "Make educational content accessible to learners across language barriers. Deliver lectures and learning resources in multiple languages while retaining the original speaker’s voice.",
     langs: [
       { code: "ta", native: "தமிழ்" },
       { code: "bn", native: "বাংলা" },
@@ -27,9 +27,9 @@ export const INDUSTRY_LIST: Industry[] = [
   {
     id: "gaming",
     icon: Gamepad2,
-    who: "Esports and gaming",
+    who: "Gaming & Esports",
     title: "Cast to every region at once.",
-    text: "Casters and streamers go live in Telugu, Malayalam and more while they talk, with the hype intact.",
+    text: "Bring gaming streams, commentary and creator content to a wider audience through multilingual voice dubbing that retains the creator’s voice and personality.",
     langs: [
       { code: "te", native: "తెలుగు" },
       { code: "ml", native: "മലയാളം" },
@@ -39,9 +39,9 @@ export const INDUSTRY_LIST: Industry[] = [
   {
     id: "creators",
     icon: Clapperboard,
-    who: "Creators and media",
+    who: "Creators & Media",
     title: "One reel, ten audiences.",
-    text: "Reels, shorts and highlights come back dubbed, with the music and the captions kept.",
+    text: "Expand your content’s reach across language markets. Dub videos, podcasts and other media while maintaining the original speaker’s voice identity.",
     langs: [
       { code: "gu", native: "ગુજરાતી" },
       { code: "pa", native: "ਪੰਜਾਬੀ" },

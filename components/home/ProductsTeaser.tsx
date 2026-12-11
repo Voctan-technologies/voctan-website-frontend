@@ -54,7 +54,7 @@ export function ProductsTeaser() {
         <div className="lg:col-start-2">
           <SectionHead
             layout="stack"
-            lines={["One voice,", "three ways to", "be heard."]}
+            lines={["One Platform.", "Three Ways to", "Reach Your Audience."]}
             lead="Pick the one that fits how you publish. All three use the same voice and the same ten languages."
           />
 
@@ -68,7 +68,7 @@ export function ProductsTeaser() {
                   <span className="pt-2 font-mono text-xs tracking-[0.2em] text-faint">0{i + 1}</span>
                   <div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <h3 className="h-display text-h3 text-ink">{p.name}</h3>
+                      <h3 className="h-display text-h3 text-ink">{p.title}</h3>
                       <span
                         className={cn(
                           "eyebrow rounded-full px-2.5 py-1 whitespace-nowrap",

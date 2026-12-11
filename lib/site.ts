@@ -23,11 +23,13 @@ export const navLinks = [
   { label: "FAQ", href: "/#faq" },
 ];
 
-/** The dubbing workspace, linked from the nav as "Try dubbing". */
+/** The dubbing workspace, linked from the nav as "Try Voctan". */
 export const dubHref = "/dub";
 /** The dubs made so far; `?id=` opens one. */
 export const jobsHref = "/dub/jobs";
 export const jobHref = (id: string) => `${jobsHref}?id=${encodeURIComponent(id)}`;
+/** Accounts and credits; admins only. */
+export const adminHref = "/dub/admin";
 /** Sign in to the workspace; `next` is where to go after (a path on this site). */
 export const loginPath = "/dub/login";
 export const loginHref = (next?: string) => (next ? `${loginPath}?next=${encodeURIComponent(next)}` : loginPath);

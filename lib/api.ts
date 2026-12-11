@@ -182,6 +182,80 @@ export type NewJob = {
 };
 export const createJob = (body: NewJob) => api<{ job: Job }>("/jobs", { method: "POST", body }).then((r) => r.job);
 
+// ---------- admin (role "admin" only; the API answers 404 to anyone else) ----------
+
+export type AdminUser = User & {
+  maxActiveJobs: number;
+  disabled: boolean;
+  lastLoginAt: string | null;
+  /** Credits left. */
+  balance: number;
+  /** Dubs made, any status. */
+  jobs: number;
+  /** Seconds of video dubbed, counted once per finished language. */
+  secondsDubbed: number;
+};
+
+export type NewUser = {
+  email: string;
+  password: string;
+  name?: string;
+  label?: string;
+  role?: "user" | "admin";
+  credits?: number;
+  maxActiveJobs?: number;
+};
+
+export type UserChange = {
+  name?: string | null;
+  label?: string | null;
+  role?: "user" | "admin";
+  maxActiveJobs?: number;
+  disabled?: boolean;
+  password?: string;
+};
+
+export const adminListUsers = () => api<{ items: AdminUser[] }>("/admin/users").then((r) => r.items);
+export const adminCreateUser = (body: NewUser) =>
+  api<{ user: User; credits: number }>("/admin/users", { method: "POST", body });
+export const adminUpdateUser = (id: string, body: UserChange) =>
+  api<{ user: User }>(`/admin/users/${id}`, { method: "PATCH", body });
+export const adminAddCredits = (id: string, amount: number, note?: string) =>
+  api<{ balance: number }>(`/admin/users/${id}/credits`, {
+    method: "POST",
+    body: { amount, ...(note ? { note } : {}) },
+  });
+export const adminDeleteUser = (id: string) => api<void>(`/admin/users/${id}`, { method: "DELETE" });
+/** Ends every session of the account; it has to sign in again. */
+export const adminSignOutEverywhere = (id: string) =>
+  api<void>(`/admin/users/${id}/logout-everywhere`, { method: "POST" });
+
+/** A dub as people see it, plus what only admins see. */
+export type AdminJob = Job & {
+  /** The owner's email. */
+  user: string;
+  /** The real error, for debugging. Never shown to the owner. */
+  errorDetail: string | null;
+  /** Seconds per stage as the worker reported them; "fit:ta-IN" is one language's share. */
+  stageTimings: Record<string, unknown>;
+  /** The worker's estimate of AI service spend, for example { gemini: { usd }, el_credits }. */
+  cost: Record<string, unknown>;
+  attempts: number;
+  /** Deleted by the owner, or cleaned up after 24 hours. */
+  deleted: boolean;
+};
+
+export type QueueCounts = { waiting: number; active: number; delayed: number; completed: number; failed: number };
+
+export const adminListJobs = (status?: JobStatus, cursor?: string | null, limit = 20) =>
+  api<Page<AdminJob>>(
+    `/admin/jobs?limit=${limit}${status ? `&status=${status}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+  );
+/** Runs a failed or partial dub's failed languages again, charging the owner again. */
+export const adminRetryJob = (id: string) =>
+  api<{ queueJobId: string; langs: string[] }>(`/admin/jobs/${id}/retry`, { method: "POST" });
+export const adminQueue = () => api<{ counts: QueueCounts }>("/admin/queue").then((r) => r.counts);
+
 type UploadForm = {
   uploadId: string;
   method: "POST";

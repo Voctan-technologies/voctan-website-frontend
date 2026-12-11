@@ -15,20 +15,20 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 const RULES = [
   {
     icon: ShieldCheck,
-    title: "Consent comes first",
-    text: "A voice is copied only after the speaker has recorded their consent, and that consent is kept on record.",
+    title: "Consent Comes First",
+    text: "Voice cloning is initiated only after the speaker has provided explicit consent.",
     ring: { label: "Consent", sub: "kept on record" },
   },
   {
     icon: Tag,
-    title: "Always labelled",
-    text: "Every dubbed video and stream says it was AI-dubbed by Voctan.",
+    title: "Transparent AI Labelling",
+    text: "AI-generated dubbed content is clearly identified.",
     ring: { label: "Labelled", sub: "AI-dubbed by Voctan" },
   },
   {
     icon: Timer,
-    title: "Gone in 24 hours",
-    text: "Uploads and dubs are deleted automatically after a day, unless you choose to save them.",
+    title: "Your Data, Your Control",
+    text: "Uploaded content and generated dubs follow our stated data-retention policy. Saved voice profiles remain under your control.",
     ring: { label: "24 h", sub: "then deleted" },
   },
 ];
@@ -66,7 +66,7 @@ export function Trust() {
       <div ref={root} className="max-w-[600px]">
         <SectionHead
           layout="stack"
-          lines={["Your voice", "stays yours."]}
+          lines={["Your Voice.", "Your Identity.", "Your Control."]}
           lead="Copying a voice is a serious thing. These rules are part of how Voctan works, not settings you can turn off."
         />
 

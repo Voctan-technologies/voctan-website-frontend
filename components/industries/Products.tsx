@@ -142,7 +142,7 @@ function Panel({ p, n }: { p: Product; n: number }) {
           <span className={cn("font-mono text-xs tracking-[0.2em]", dark ? "text-white/40" : "text-faint")}>0{n}</span>
         </div>
         <p className={cn("eyebrow mt-8", dark ? "text-white/50" : "text-faint")}>{p.tag}</p>
-        <h3 className="h-display mt-3 text-h3">Voctan {p.name}</h3>
+        <h3 className="h-display mt-3 text-h3">{p.title}</h3>
         <p className={cn("mt-3 mb-6 max-w-md leading-relaxed text-pretty", dark ? "text-white/70" : "text-muted")}>
           {p.text}
         </p>

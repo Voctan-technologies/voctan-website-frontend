@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowLeft, BookA, Clapperboard, Library, LogOut, Mic, Plus, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BookA, Clapperboard, Library, LogOut, Mic, Plus, ShieldCheck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Wordmark } from "@/components/site/Logo";
 import { logout } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { dubHref, jobsHref, loginPath } from "@/lib/site";
+import { adminHref, dubHref, jobsHref, loginPath } from "@/lib/site";
 import { SessionProvider, useMaybeSession } from "./Session";
 
 /*
@@ -23,6 +23,14 @@ const TOOLS: { label: string; icon: LucideIcon; href?: string }[] = [
   { label: "Voices", icon: Mic },
   { label: "Glossary", icon: BookA },
 ];
+
+/** Only admins see this one (the API refuses everyone else anyway). */
+const ADMIN_TOOL = { label: "Admin", icon: ShieldCheck, href: adminHref };
+
+function useTools() {
+  const session = useMaybeSession();
+  return session?.me.user.role === "admin" ? [...TOOLS, ADMIN_TOOL] : TOOLS;
+}
 
 function Soon() {
   return (
@@ -95,6 +103,7 @@ function Account() {
 
 function Sidebar() {
   const path = usePathname();
+  const tools = useTools();
   return (
     <div className="hidden bg-[#25242c] lg:block">
       {/* the column keeps the gradient's last tone, so the sidebar never ends early on a long page */}
@@ -115,7 +124,7 @@ function Sidebar() {
 
         <nav aria-label="Workspace" className="mt-7">
           <ul className="space-y-1">
-            {TOOLS.map((t) => (
+            {tools.map((t) => (
               <li key={t.label}>
                 {t.href ? (
                   <Link
@@ -166,6 +175,7 @@ function Sidebar() {
 function TopBar() {
   const path = usePathname();
   const session = useMaybeSession();
+  const tools = useTools();
   const { busy, signOut } = useSignOut();
   return (
     <div className="charcoal sticky top-0 z-40 flex h-14 items-center gap-2 px-4 lg:hidden">
@@ -177,20 +187,22 @@ function TopBar() {
           {session.me.credits.balance.toLocaleString("en-IN")} cr
         </span>
       ) : null}
-      {TOOLS.filter((t) => t.href).map((t) => (
-        <Link
-          key={t.label}
-          href={t.href!}
-          aria-label={t.label}
-          aria-current={path === t.href ? "page" : undefined}
-          className={cn(
-            "grid size-9 place-items-center rounded-full text-white transition-colors",
-            path === t.href ? "bg-white/15" : "hover:bg-white/10",
-          )}
-        >
-          <t.icon aria-hidden className="size-4" />
-        </Link>
-      ))}
+      {tools
+        .filter((t) => t.href)
+        .map((t) => (
+          <Link
+            key={t.label}
+            href={t.href!}
+            aria-label={t.label}
+            aria-current={path === t.href ? "page" : undefined}
+            className={cn(
+              "grid size-9 place-items-center rounded-full text-white transition-colors",
+              path === t.href ? "bg-white/15" : "hover:bg-white/10",
+            )}
+          >
+            <t.icon aria-hidden className="size-4" />
+          </Link>
+        ))}
       {session ? (
         <button
           type="button"

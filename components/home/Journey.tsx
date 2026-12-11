@@ -16,19 +16,25 @@ type Piece = string | { word: string; scripts: true } | { mark: string[] };
 
 /** The statement: two quiet lines that set it up, then the line that answers them. */
 const LINES: Piece[][] = [
-  ["India", "listens", "in", { word: "many", scripts: true }, "languages."],
-  ["Most", "videos", "speak", "just", "one."],
-  ["Voctan", "carries", "your", "voice", "into", { mark: ["all", "ten."] }],
+  ["India", "speaks", "in", { word: "many", scripts: true }, "languages."],
+  ["Digital", "content", "should", "too."],
+  ["Voctan", "carries", "your", "voice", "into", { mark: ["all", "languages."] }],
 ];
 
 type Art = "dots" | "wave" | "dial" | "tag";
 
 /** Every figure here is a rule of the product, not a measurement that can drift. */
 const FACTS: Array<{ value: number; unit: string; label: string; note: string; art: Art }> = [
-  { value: 10, unit: "", label: "Languages", note: "Nine Indian languages and English", art: "dots" },
-  { value: 1, unit: "voice", label: "Yours", note: "Copied only with your recorded consent", art: "wave" },
-  { value: 24, unit: "h", label: "Then deleted", note: "Uploads and dubs, unless you save them", art: "dial" },
-  { value: 100, unit: "%", label: "Labelled", note: "Every output says AI-dubbed by Voctan", art: "tag" },
+  { value: 10, unit: "", label: "Languages", note: "Indian Languages + English", art: "dots" },
+  { value: 1, unit: "voice", label: "Your Voice", note: "Voice cloning with explicit user consent", art: "wave" },
+  {
+    value: 24,
+    unit: "h",
+    label: "24-Hour Data Retention",
+    note: "Uploaded files and generated dubs are deleted after 24 hours, unless saved.",
+    art: "dial",
+  },
+  { value: 100, unit: "%", label: "AI Transparency", note: "AI-generated dubs are clearly identified.", art: "tag" },
 ];
 
 const CODES = ALL_LANGUAGES.map((l) => l.code);
@@ -327,40 +333,48 @@ export function Journey() {
                       </span>
                     );
                   return (
-                    <span key={i} className="relative inline-block whitespace-nowrap">
-                      {piece.mark.map((w, k) => (
-                        <span key={k}>
-                          {k > 0 ? " " : null}
-                          <span data-word className="inline-block">
-                            {w}
+                    <span key={i}>
+                      <span className="relative inline-block whitespace-nowrap">
+                        {piece.mark.map((w, k) => (
+                          <span key={k}>
+                            {k > 0 ? " " : null}
+                            <span data-word className="inline-block">
+                              {w}
+                            </span>
                           </span>
-                        </span>
-                      ))}
-                      <svg
-                        aria-hidden
-                        viewBox="0 0 200 12"
-                        preserveAspectRatio="none"
-                        className="pointer-events-none absolute bottom-[-0.2em] left-[-0.04em] h-[0.22em] w-[calc(100%+0.08em)] overflow-visible"
-                      >
-                        <path
-                          data-underline
-                          d="M3 8.5C48 3.5 118 2 197 6.5"
-                          fill="none"
-                          stroke="url(#journey-ink)"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                          vectorEffect="non-scaling-stroke"
-                          pathLength={1}
-                          strokeDasharray="1 1"
-                          strokeDashoffset={0}
-                        />
-                        <defs>
-                          <linearGradient id="journey-ink" x1="0" x2="1" y1="0" y2="0">
-                            <stop offset="0" stopColor="#888dda" />
-                            <stop offset="1" stopColor="#5d60a2" />
-                          </linearGradient>
-                        </defs>
-                      </svg>
+                        ))}
+                        {/* a brush stroke under the words, clear of the descenders; the mask path draws it in */}
+                        <svg
+                          aria-hidden
+                          viewBox="0 0 300 16"
+                          preserveAspectRatio="none"
+                          className="pointer-events-none absolute top-[calc(100%-0.04em)] left-[-0.02em] h-[0.34em] w-[calc(100%+0.04em)] overflow-visible"
+                        >
+                          <defs>
+                            <linearGradient id="journey-ink" x1="0" x2="1" y1="0" y2="0">
+                              <stop offset="0" stopColor="#888dda" />
+                              <stop offset="1" stopColor="#5d60a2" />
+                            </linearGradient>
+                            <mask id="journey-mark" maskUnits="userSpaceOnUse" x="-4" y="-4" width="308" height="24">
+                              <path
+                                data-underline
+                                d="M0 12.6C90 10.6 190 8.6 300 7.2"
+                                fill="none"
+                                stroke="#fff"
+                                strokeWidth="10"
+                                pathLength={1}
+                                strokeDasharray="1 1"
+                                strokeDashoffset={0}
+                              />
+                            </mask>
+                          </defs>
+                          <path
+                            d="M3 10.8C80 7.6 190 5.8 296 6.6C298.6 6.7 298.6 7.9 296.2 8C190 10.6 90 14 5 14.2C2.2 14.4 0.8 11.2 3 10.8Z"
+                            fill="url(#journey-ink)"
+                            mask="url(#journey-mark)"
+                          />
+                        </svg>
+                      </span>{" "}
                     </span>
                   );
                 })}
@@ -384,14 +398,14 @@ export function Journey() {
                 </div>
                 <p className="mt-3 text-base font-medium text-ink sm:mt-4">{f.label}</p>
                 {/* short phones keep the number, label and picture, so the pinned view fits under the nav */}
-                <p className="mt-1 text-sm text-muted [@media(max-width:639px)_and_(max-height:700px)]:hidden">
+                <p className="mt-1 text-sm text-muted [@media(max-width:639px)_and_(max-height:760px)]:hidden">
                   {f.note}
                 </p>
               </li>
             ))}
           </ul>
         </div>
-        <p className="sr-only">Languages: {ALL_LANGUAGES.map((l) => l.name).join(", ")}.</p>
+        <p className="sr-only">Supported Languages: {ALL_LANGUAGES.map((l) => l.name).join(", ")}.</p>
       </div>
     </section>
   );

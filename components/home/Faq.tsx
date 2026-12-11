@@ -5,27 +5,31 @@ import { site } from "@/lib/site";
 const FAQS = [
   {
     q: "Which languages does Voctan support?",
-    a: "Hindi, Tamil, Bengali, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and English. Hinglish, Hindi and English mixed in one sentence, is understood as one line.",
+    a: "Voctan is designed to support major Indian languages, including Hindi, Tamil, Telugu, Bengali, Kannada, Malayalam, Marathi, Gujarati and Punjabi, along with English.",
   },
   {
-    q: "Is it really my voice?",
-    a: "Yes. You record a short sample and give your consent, and the dub is spoken in a copy of your voice. Without that consent, no voice is copied.",
+    q: "How does voice preservation work?",
+    a: "Voctan uses a voice sample with the speaker’s explicit consent to create dubbed audio that retains their voice identity.",
   },
   {
-    q: "What can I use today?",
-    a: "Voctan Studio, for recorded video, is in private beta. Streamer and Live, for live streams, are coming next. Request access and we will set you up.",
+    q: "Which Voctan features are currently available?",
+    a: "Voctan Studio is currently in private beta. Voctan for Streamers and Voctan Live are planned features and will be announced as they become available.",
   },
   {
-    q: "What happens to my videos and my voice?",
-    a: "Uploads and dubs are deleted automatically after 24 hours unless you save them. A saved voice stays in your account until you delete it. The privacy policy has the details.",
+    q: "What happens to my uploaded videos and audio?",
+    a: "Uploaded files and generated dubs are deleted after 24 hours unless you choose to save them, in accordance with our data-retention policy.",
   },
   {
-    q: "What happens to the background music?",
-    a: "It stays. The voice is separated from the music, dubbed, and mixed back in.",
+    q: "Can I delete my saved voice profile?",
+    a: "Yes. You can request deletion of your saved voice profile and associated data.",
   },
   {
-    q: "Can I fix a line I don’t like?",
-    a: "Yes. In Studio you can change the words of any line and have it voiced again, without redoing the whole video.",
+    q: "Does Voctan preserve background music?",
+    a: "Voctan aims to retain the original background audio, including music, while replacing the spoken audio with the dubbed version.",
+  },
+  {
+    q: "Can I edit a specific line without processing the entire video again?",
+    a: "Yes. You can make line-level adjustments to refine specific sections without regenerating the entire video.",
   },
 ];
 

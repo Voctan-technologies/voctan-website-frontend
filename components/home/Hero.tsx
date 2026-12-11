@@ -3,12 +3,11 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Pause, Play } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowRight, AudioLines, Check, Play } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ringData, setRing } from "@/components/motion/ringBus";
 import { SiteLink } from "@/components/site/Nav";
 import { ButtonLink } from "@/components/ui/Button";
-import { cn } from "@/lib/cn";
 import { SOURCE, TARGETS } from "@/lib/languages";
 import { accessHref } from "@/lib/site";
 
@@ -71,63 +70,86 @@ function LanguageFlip({ index }: { index: number }) {
   );
 }
 
-/* one voice's shape: the dub keeps it, so both notes draw the same wave */
-const VOICE = [
-  0.3, 0.5, 0.42, 0.7, 0.95, 0.62, 0.4, 0.55, 0.85, 1, 0.72, 0.45, 0.3, 0.5, 0.78, 0.6, 0.38, 0.66, 0.9, 0.7, 0.48,
-  0.34, 0.56, 0.8, 0.52, 0.36, 0.6, 0.42, 0.28, 0.4,
-];
+/** The same voice shape on both cards: the words change, the speaker does not. */
+const WAVE = [0.3, 0.55, 0.85, 0.6, 1, 0.7, 0.45, 0.75, 0.35];
 
-function VoiceWave({ className }: { className: string }) {
+function Wave({ live, className }: { live?: boolean; className: string }) {
   return (
-    <span className={cn("flex h-9 w-max items-center gap-[2.5px]", className)}>
-      {VOICE.map((h, i) => (
-        <i key={i} className="block w-[3px] rounded-full bg-current" style={{ height: `${h * 100}%` }} />
+    <span aria-hidden className={`flex h-7 flex-none items-center gap-0.75 ${className}`}>
+      {WAVE.map((h, i) => (
+        <i
+          key={i}
+          className={`block w-0.75 rounded-full bg-current ${live ? "eq-bar" : ""}`}
+          style={{ height: `${h * 100}%`, ...(live ? { "--d": `${-i * 0.13}s` } : {}) } as CSSProperties}
+        />
       ))}
     </span>
   );
 }
 
+/** The card the home page's facts use: soft white, a hairline edge, a long low shadow. */
+const CARD =
+  "rounded-[20px] border border-ink/[0.07] bg-white/80 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_18px_36px_-28px_rgb(31_30_38/0.4)] backdrop-blur-sm";
+const LABEL = "font-mono text-[11px] leading-none tracking-[0.14em] uppercase";
+// the Indian scripts come from the system font, which has no medium: semibold evens them out with the sans
+const SCRIPT = "mt-5 text-h4 leading-none font-semibold";
+
 /**
- * Bottom-right of the hero: two voice notes. The first is the line as it was
- * said; the second is the same voice, the same length and the same wave, in the
- * language the headline chip is showing. It plays through each time it changes.
+ * Bottom-right of the hero: the dub in three cards. What is spoken, what is
+ * heard (following the headline chip, its voice moving, a violet run along
+ * the edge while each language plays), and the promise that ties them: the
+ * voice stays the speaker's own.
  */
-function VoiceNotes({ lang }: { lang: Lang }) {
+function DubCards({ lang }: { lang: Lang }) {
   return (
-    <div aria-hidden className="flex w-[400px] flex-none flex-col items-end gap-3.5">
-      <div className="mr-12 rounded-[24px] rounded-tr-[8px] bg-white/80 pt-3.5 pr-5 pb-4 pl-3.5 shadow-[0_18px_40px_-30px_rgb(31_30_38/0.45)] ring-1 ring-ink/[0.06] backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <span className="grid size-9 flex-none place-items-center rounded-full bg-ink/[0.06] text-ink-soft">
-            <Play className="ml-0.5 size-3 fill-current" strokeWidth={0} />
-          </span>
-          <VoiceWave className="text-ink/25" />
-          <span className="font-mono text-xs text-faint tabular-nums">0:04</span>
+    <div aria-hidden className="w-[372px] flex-none xl:w-[468px]">
+      <div className="relative grid grid-cols-2 gap-3">
+        <div className={`${CARD} p-4 xl:p-5`}>
+          <div className="flex items-start justify-between gap-3">
+            <p className={`${LABEL} pt-1 text-faint`}>Spoken in</p>
+            <Wave className="text-ink/20" />
+          </div>
+          <p lang={SOURCE.code} className={`${SCRIPT} text-ink`}>
+            {SOURCE.native}
+          </p>
+          <p className="mt-2 text-sm text-muted">{SOURCE.name}</p>
         </div>
-        <p lang={SOURCE.code} className="mt-2 pl-12 text-ui text-muted">
-          {SOURCE.line}
-        </p>
+
+        <div className="charcoal relative overflow-hidden rounded-[20px] p-4 xl:p-5 shadow-[0_18px_36px_-24px_rgb(31_30_38/0.55)]">
+          <div className="flex items-start justify-between gap-3">
+            <p className={`${LABEL} pt-1 text-white/45`}>Heard in</p>
+            <Wave live className="text-violet-300" />
+          </div>
+          <p key={`v-${lang.code}`} lang={lang.code} className={`word-in ${SCRIPT} text-white`}>
+            {lang.native}
+          </p>
+          <p key={`n-${lang.code}`} className="word-in mt-2 text-sm text-white/55">
+            {lang.name}
+          </p>
+          <span
+            key={`r-${lang.code}`}
+            className="strip-run absolute inset-x-0 bottom-0 h-[3px]"
+            style={{ animationDuration: `${STEP_MS}ms` }}
+          />
+        </div>
+
+        <span className="absolute top-1/2 left-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-[0_6px_16px_-8px_rgb(31_30_38/0.45)] ring-1 ring-ink/[0.08]">
+          <ArrowRight className="size-4" />
+        </span>
       </div>
 
-      <div className="charcoal w-full rounded-[24px] rounded-br-[8px] pt-3.5 pr-5 pb-4.5 pl-3.5 shadow-[0_24px_48px_-28px_rgb(31_30_38/0.7)]">
-        <div className="flex items-center gap-3">
-          <span className="grid size-9 flex-none place-items-center rounded-full bg-white text-charcoal">
-            <Pause className="size-3 fill-current" strokeWidth={0} />
-          </span>
-          <span className="relative">
-            <VoiceWave className="text-white/20" />
-            <span key={lang.code} className="voice-played absolute inset-y-0 left-0 overflow-hidden">
-              <VoiceWave className="text-violet-300" />
-            </span>
-          </span>
-          <span className="font-mono text-xs text-white/55 tabular-nums">0:04</span>
+      <div className={`${CARD} mt-3 flex items-center gap-3 py-3 pr-3 pl-3.5`}>
+        <span className="grid size-9 flex-none place-items-center rounded-full bg-violet-50 text-violet-700 ring-1 ring-violet-200">
+          <AudioLines className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-ui leading-snug font-medium text-ink">Your own voice</p>
+          <p className="text-sm leading-snug text-muted">Preserved in every language</p>
         </div>
-        <p
-          key={lang.code}
-          lang={lang.code}
-          className="word-in mt-2 pl-12 text-title leading-snug font-semibold text-white"
-        >
-          {lang.line}
-        </p>
+        <span className="ml-auto hidden flex-none items-center gap-1 rounded-full xl:inline-flex border border-violet-200 bg-violet-50 py-1 pr-2 pl-1.5 font-mono text-[10px] leading-none tracking-[0.08em] text-violet-700 uppercase">
+          <Check className="size-3" strokeWidth={2.5} />
+          With consent
+        </span>
       </div>
     </div>
   );
@@ -239,7 +261,7 @@ export function Hero() {
               <h1 className="h-display text-hero text-ink">
                 <span className="block overflow-hidden pt-[0.04em] pb-[0.08em]">
                   <span data-line className="block">
-                    Speak once
+                    Speak once.
                   </span>
                 </span>
                 <span className="block overflow-hidden pt-[0.04em] pb-[0.08em]">
@@ -250,7 +272,7 @@ export function Hero() {
                 <span className="block overflow-hidden pt-[0.1em] pb-[0.12em]">
                   <span data-line className="block">
                     <LanguageFlip index={index} />
-                    <span className="sr-only">every Indian language.</span>
+                    <span className="sr-only">every language that matters to your audience.</span>
                   </span>
                 </span>
               </h1>
@@ -263,7 +285,7 @@ export function Hero() {
 
               <div className="gs-hide mt-8 flex flex-wrap items-center gap-3">
                 <ButtonLink href={accessHref} arrow>
-                  Request early access
+                  Request Early Access
                 </ButtonLink>
                 <SiteLink
                   href="/industries#how"
@@ -272,13 +294,13 @@ export function Hero() {
                   <span className="grid size-8 place-items-center rounded-full bg-ink/[0.07]">
                     <Play aria-hidden className="size-3.5 fill-current" />
                   </span>
-                  See how it works
+                  Explore the Platform
                 </SiteLink>
               </div>
             </div>
 
             <div className="gs-hide hidden lg:block">
-              <VoiceNotes lang={TARGETS[index]} />
+              <DubCards lang={TARGETS[index]} />
             </div>
           </div>
         </div>

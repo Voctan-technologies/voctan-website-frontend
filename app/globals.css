@@ -533,20 +533,6 @@ body {
   animation-delay: var(--d, 0s);
 }
 
-/* the hero's dubbed voice note playing through (Hero, VoiceNotes) */
-.voice-played {
-  animation: voice-play 2.4s linear both;
-}
-
-@keyframes voice-play {
-  from {
-    width: 0;
-  }
-  to {
-    width: 100%;
-  }
-}
-
 .ping {
   animation: ping 2.2s ease-out infinite;
 }
@@ -725,6 +711,28 @@ dialog.cookie-dialog::backdrop {
   box-shadow:
     14px 18px 34px -16px rgb(45 44 60 / 0.18),
     1px 1px 0 rgb(31 30 38 / 0.04);
+}
+
+/* the hero's spec strip: a violet run crosses its hairline while each language plays */
+.strip-run {
+  background: linear-gradient(90deg, rgb(163 169 229 / 0) 0%, var(--color-violet-300) 60%, var(--color-violet-500) 100%);
+  transform-origin: left center;
+  animation: strip-run 2.8s linear both;
+}
+
+@keyframes strip-run {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-run {
+    display: none;
+  }
 }
 
 @keyframes steps-settle {
