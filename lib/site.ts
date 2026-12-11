@@ -12,6 +12,7 @@ export const accessHref = `mailto:${site.email}?subject=${encodeURIComponent("Vo
 /** The policy pages. The signed PDFs stay in public/legal for download. */
 export const legal = {
   privacy: "/privacy",
+  terms: "/terms",
   cookies: "/cookies",
 };
 

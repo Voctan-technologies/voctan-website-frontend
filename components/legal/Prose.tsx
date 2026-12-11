@@ -43,12 +43,16 @@ const proseDark =
   "text-white/80 [&_a]:text-white [&_a]:underline [&_a]:decoration-white/30 [&_a]:underline-offset-[3px] [&_code]:rounded-md [&_code]:bg-white/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.82em] [&_code]:text-violet-100 [&_strong]:font-semibold [&_strong]:text-white";
 
 function Table({ head, rows }: { head: string[]; rows: Inline[][] }) {
+  // five or more columns need the full reading width beside the contents list, so they stay cards until xl
+  const wide = head.length > 4;
+  const padX = wide ? "px-4" : "px-5";
   return (
     <>
       {/* wide screens: a real table */}
       <div
         className={cn(
-          "hidden overflow-x-auto rounded-[20px] border border-ink/8 bg-white shadow-soft md:block",
+          "hidden overflow-x-auto rounded-[20px] border border-ink/8 bg-white shadow-soft",
+          wide ? "xl:block" : "md:block",
           proseLight,
         )}
       >
@@ -56,7 +60,11 @@ function Table({ head, rows }: { head: string[]; rows: Inline[][] }) {
           <thead>
             <tr className="charcoal">
               {head.map((h) => (
-                <th key={h} scope="col" className="px-5 py-3.5 align-bottom text-caption font-medium text-white/85">
+                <th
+                  key={h}
+                  scope="col"
+                  className={cn(padX, "py-3.5 align-bottom text-caption font-medium text-white/85")}
+                >
                   {h}
                 </th>
               ))}
@@ -67,11 +75,11 @@ function Table({ head, rows }: { head: string[]; rows: Inline[][] }) {
               <tr key={r} className="border-t border-ink/8 align-top">
                 {row.map((cell, c) =>
                   c === 0 ? (
-                    <th key={c} scope="row" className="w-[26%] px-5 py-4 font-semibold text-ink">
+                    <th key={c} scope="row" className={cn(padX, "w-[26%] py-4 font-semibold text-ink")}>
                       <Text>{cell}</Text>
                     </th>
                   ) : (
-                    <td key={c} className="px-5 py-4">
+                    <td key={c} className={cn(padX, "py-4")}>
                       <Text>{cell}</Text>
                     </td>
                   ),
@@ -82,8 +90,8 @@ function Table({ head, rows }: { head: string[]; rows: Inline[][] }) {
         </table>
       </div>
 
-      {/* phones: one card per row */}
-      <ul className={cn("space-y-3 md:hidden", proseLight)}>
+      {/* phones (and wide tables below xl): one card per row */}
+      <ul className={cn("space-y-3", wide ? "xl:hidden" : "md:hidden", proseLight)}>
         {rows.map((row, r) => (
           <li key={r} className="rounded-[20px] border border-ink/8 bg-white p-5 shadow-soft">
             <p className="font-semibold text-ink">

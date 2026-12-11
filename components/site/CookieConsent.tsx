@@ -93,10 +93,9 @@ export function CookieConsent() {
             <h2 className="text-base font-semibold text-ink">Cookies on Voctan</h2>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            We use essential cookies to make voctan.com and voctan.in work securely. With your consent, we may also use
-            non-essential cookies to improve user experience and analyze website traffic. By clicking “Allow All,” you
-            agree to our website’s cookie use as described in our <PolicyLinks />. You can change your cookie settings
-            at any time by clicking “Preferences.”
+            We use only what’s needed to run voctan.com securely and keep you signed in. With your permission, we may
+            also remember your app settings and, in future, measure how the site is used. You can change this anytime
+            under <span className="font-medium text-ink">Cookie preferences</span>.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
@@ -134,8 +133,7 @@ export function CookieConsent() {
         <div className="flex max-h-[min(88dvh,760px)] flex-col">
           <header className="flex items-start justify-between gap-4 border-b border-ink/[0.07] p-5 sm:p-6">
             <div>
-              <p className="eyebrow text-faint">Cookie preference center</p>
-              <h2 id="cookie-prefs-title" className="h-display mt-2 text-h4">
+              <h2 id="cookie-prefs-title" className="h-display text-h4">
                 Choose your cookies
               </h2>
             </div>
@@ -151,10 +149,9 @@ export function CookieConsent() {
 
           <div className="overflow-y-auto p-5 sm:p-6">
             <p className="text-sm leading-relaxed text-muted">
-              We use different types of cookies to optimize your experience on voctan.com and voctan.in. Choose which
-              ones to allow; you can change this at any time. Your choices are kept in this browser only, for up to 12
-              months. Turning cookies off may affect parts of the site, such as studio previews and account sessions.
-              Learn more in our <PolicyLinks />.
+              Choose which optional items we may use. Strictly necessary items are always on; Functional and Analytics
+              stay off until you allow them. Your choices are kept in this browser only, for up to 12 months. Learn more
+              in our <PolicyLinks />.
             </p>
 
             <ul className="mt-5 space-y-2.5">

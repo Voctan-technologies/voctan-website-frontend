@@ -1,23 +1,30 @@
 import type { LegalDoc } from "./types";
 
-const TBD = "*[to be disclosed later on]*";
-const OPTIONAL = "Optional (Opt-In / Toggleable)";
+const OPTIONAL = "Optional (Opt-In / Toggleable), off by default";
+const ITEM_HEAD = ["Name", "Type", "Set by", "Purpose", "Duration"];
 
-/** Copied word for word from public/legal/voctan-cookie-policy.pdf. */
+/**
+ * Started word for word from public/legal/voctan-cookie-policy.pdf (December 6,
+ * 2026), then revised to the owner's changes of December 11, 2026: three
+ * categories, the actual items listed, "Allow All" wording. The PDF no longer
+ * matches this page, so the page offers no download until a new one exists. Keep the categories in step with lib/consent.ts.
+ */
 export const COOKIE_POLICY: LegalDoc = {
   title: "Cookie Policy",
   summary:
-    "How Voctan uses cookies and browser storage, the six categories it may set, and how to accept, decline or change them at any time.",
-  updated: "December 6, 2026",
+    "How Voctan uses cookies and browser storage, the three categories it may use, and how to allow, decline or change them at any time.",
+  updated: "December 11, 2026",
   path: "/cookies",
-  pdf: "/legal/voctan-cookie-policy.pdf",
   intro: [
     {
       p: "This Cookie Policy explains how **Voctan** (“we”, “us”, and “our”) uses cookies, browser local storage, session storage, and similar tracking technologies when you visit **https://voctan.com** or **https://voctan.in** (“Website”). It explains what these technologies are, why we use them, and your rights to control our use of them in accordance with applicable Indian data protection laws, including the **Digital Personal Data Protection Act, 2023 (“DPDP Act”)** and the **Information Technology Act, 2000**.",
     },
     {
+      p: "**The website pages themselves set no cookies.** They keep only your cookie choice in your browser’s local storage, and the Voctan app sets one cookie to keep you signed in.",
+    },
+    {
       title: "Cookie Preference Center notice",
-      note: "To accept, decline, or customize non-essential cookies based on their purpose, use the controls in the Cookie Preference Center banner on our Website. Your choices are saved in your browser’s local storage under the key `VOCTAN_COOKIE_CONSENT` for a maximum duration of **12 months**. Essential cookies cannot be disabled as they are strictly necessary to operate the Website securely.",
+      note: "To allow, decline, or customize non-essential cookies based on their purpose, use the controls in the Cookie Preference Center banner on our Website. Your choices are saved in your browser’s local storage under the key `VOCTAN_COOKIE_CONSENT` for a maximum duration of **12 months**. Essential cookies cannot be disabled as they are strictly necessary to operate the Website securely.",
       action: "cookie-preferences",
     },
   ],
@@ -47,20 +54,20 @@ export const COOKIE_POLICY: LegalDoc = {
       id: "why-we-use-cookies",
       title: "Why We Use Cookies",
       blocks: [
-        { p: "We use first-party and third-party cookies for the following reasons:" },
+        { p: "We use first-party cookies and browser storage for the following reasons:" },
         {
           list: [
             {
               term: "Security & Core Functionality",
-              text: "Authenticating signed-in users, protecting against cross-site request forgery (CSRF) and automated bot attacks, and keeping Studio, Streamer, and Live sessions stable.",
+              text: "Authenticating signed-in users, protecting against automated bot attacks, and keeping Studio, Streamer, and Live sessions stable.",
             },
             {
               term: "User Preferences",
-              text: "Remembering your interface settings (such as dark/light theme and selected dubbing languages) and storing your cookie consent preferences.",
+              text: "Storing your cookie consent preferences and, if you allow Functional storage, remembering your interface settings (such as selected dubbing languages).",
             },
             {
-              term: "Performance, Analytics & Advertising (Optional / Consent-Based)",
-              text: "Measuring site reliability, diagnosing playback or latency issues, and evaluating outreach campaigns where you have granted consent.",
+              term: "Analytics (Optional / Consent-Based)",
+              text: "Measuring site reliability and diagnosing playback or latency issues, only where you have granted consent. We don’t use any analytics today.",
             },
           ],
         },
@@ -71,50 +78,125 @@ export const COOKIE_POLICY: LegalDoc = {
       title: "Categories of Cookies Used on Voctan",
       blocks: [
         {
-          p: `The cookies and storage technologies served through **voctan.com** and **voctan.in** fall into the six categories listed below. Specific third-party providers and cookie identifiers are currently finalized as ${TBD}:`,
+          p: "The cookies and storage technologies served through **voctan.com** and **voctan.in** fall into the three categories listed below. Each item we use is listed in the sections that follow.",
         },
         {
           table: {
-            head: ["Cookie Category", "Purpose & Functionality", "Provider / Technical Details", "Consent Status"],
+            head: ["Cookie Category", "Purpose & Functionality", "Consent Status"],
             rows: [
               [
-                "1. Essential / Strictly Necessary Cookies",
-                "Strictly necessary to provide core Website functionality, access secure account areas, prevent CSRF/bot abuse, process payments, and store your cookie preference choices (`VOCTAN_COOKIE_CONSENT`).",
-                `First-party (\`voctan.com\` / \`voctan.in\`); external providers ${TBD}`,
+                "1. Strictly Necessary",
+                "Needed to run the Website securely, keep you signed in to the Voctan app, and store your cookie preference choices (`VOCTAN_COOKIE_CONSENT`).",
                 "Always Active (Cannot be disabled)",
               ],
               [
-                "2. Performance & Functionality Cookies",
-                "Enhances Website performance and media playback (such as audio/video player state and UI theme preferences). Disabling these may impair video or studio preview features.",
-                TBD,
+                "2. Functional",
+                "Remembers your settings in the Voctan app, such as your last-used languages. Without it, the app still works but forgets your settings.",
                 OPTIONAL,
               ],
               [
-                "3. Analytics & Customization Cookies",
-                "Collects aggregated usage metrics and session diagnostics to help us understand how visitors interact with Voctan and improve application stability.",
-                TBD,
-                OPTIONAL,
-              ],
-              [
-                "4. Advertising & Attribution Cookies",
-                "Measures marketing campaign effectiveness, prevents repetitive advertisements from reappearing, and attributes referrals across external platforms.",
-                TBD,
-                OPTIONAL,
-              ],
-              [
-                "5. Social Networking Cookies",
-                "Enables you to sign in using third-party social accounts or share Voctan pages and dubbed clips across social networking platforms.",
-                TBD,
-                OPTIONAL,
-              ],
-              [
-                "6. Unclassified Cookies",
-                "Newly introduced cookies or third-party embed storage keys currently undergoing classification with their respective providers.",
-                TBD,
+                "3. Analytics",
+                "Would help us understand how the Website is used. We don’t use any analytics today.",
                 OPTIONAL,
               ],
             ],
           },
+        },
+      ],
+    },
+    {
+      id: "strictly-necessary",
+      title: "Strictly Necessary Cookies & Storage",
+      blocks: [
+        {
+          p: "These are always on. They are needed for the Website and the Voctan app to work securely, and they cannot be switched off in the Cookie Preference Center. If you block them in your browser, signing in will not work.",
+        },
+        {
+          table: {
+            head: ITEM_HEAD,
+            rows: [
+              [
+                "`VOCTAN_COOKIE_CONSENT`",
+                "Local storage",
+                "www.voctan.com",
+                "Remembers the visitor’s cookie choice",
+                "12 months",
+              ],
+              [
+                "`__Host-voctan_session`",
+                "Cookie (HttpOnly, Secure, SameSite=Lax)",
+                "api.voctan.com",
+                "Keeps the user signed in to the app; holds only a signed account/session code, no personal data or credit balance",
+                "7 days, or until sign-out",
+              ],
+            ],
+          },
+        },
+        {
+          p: "When paid plans launch, our payment partner (e.g. Razorpay) may set its own cookies during checkout only, to complete payment and prevent fraud. We’ll name them here before payments go live.",
+        },
+      ],
+    },
+    {
+      id: "functional",
+      title: "Functional Cookies & Storage",
+      blocks: [
+        {
+          p: "These are optional and off by default. They make the Voctan app more convenient but are not needed for it to work; without them, the app simply forgets your settings.",
+        },
+        {
+          table: {
+            head: ITEM_HEAD,
+            rows: [
+              [
+                "`VOCTAN_DUB_PREFS` *(when introduced)*",
+                "Local storage",
+                "www.voctan.com",
+                "Remembers last-used languages in the dub app",
+                "12 months",
+              ],
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: "analytics",
+      title: "Analytics Cookies",
+      blocks: [
+        {
+          p: "We don’t use any analytics today. If we add any, we’ll list it here first and keep it off until you allow it.",
+        },
+      ],
+    },
+    {
+      id: "what-we-dont-use",
+      title: "What We Don’t Use",
+      blocks: [
+        {
+          p: "We don’t use advertising cookies, social media cookies, cross-site tracking, or tracking pixels in our emails, and we don’t sell your data.",
+        },
+      ],
+    },
+    {
+      id: "not-cookies",
+      title: "Things That Are Not Cookies",
+      blocks: [
+        {
+          list: [
+            {
+              term: "Page caching",
+              text: "Page caching by our host (Vercel) and your browser stores website files, not personal data.",
+            },
+            {
+              term: "Download links",
+              text: "Download links for your files are short-lived private links, not cookies.",
+            },
+            {
+              term: "IP addresses",
+              text: "IP addresses used for security and rate limits are covered in our Privacy Policy.",
+            },
+          ],
         },
       ],
     },
@@ -127,7 +209,7 @@ export const COOKIE_POLICY: LegalDoc = {
           list: [
             {
               term: "Cookie Preference Center",
-              text: "You can click **“Accept All”**, **“Decline All”**, or customize individual categories at any time via the Cookie Preference Center banner or footer link on **voctan.com** and **voctan.in**.",
+              text: "You can click **“Allow All”**, **“Decline All”**, or customize individual categories at any time via the Cookie Preference Center banner or footer link on **voctan.com** and **voctan.in**.",
             },
             {
               term: "Browser-Specific Scope",
@@ -142,20 +224,11 @@ export const COOKIE_POLICY: LegalDoc = {
       ],
     },
     {
-      id: "other-tracking",
-      title: "Other Tracking Technologies (Web Beacons & Pixels)",
-      blocks: [
-        {
-          p: "In addition to cookies, we may use web beacons (also known as tracking pixels or clear gifs) in our emails or web pages to understand whether emails were delivered or opened and to measure technical performance. Declining non-essential cookies or disabling remote images in your email client restricts the operation of such beacons.",
-        },
-      ],
-    },
-    {
       id: "updates",
       title: "Updates, Governing Law & Contact Information",
       blocks: [
         {
-          p: `**Policy Updates:** We may update this Cookie Policy from time to time as we integrate new tools, payment gateways, or analytics services, replacing ${TBD} placeholders with specific vendor disclosures. Changes take effect immediately upon posting on the Website.`,
+          p: "**Policy Updates:** We may update this Cookie Policy from time to time as we integrate new tools, payment gateways, or analytics services, and we will list each new item here before we use it. Changes take effect immediately upon posting on the Website. If we ever add a new optional category, we’ll ask for your consent again.",
         },
         {
           p: "**Governing Law:** This Cookie Policy is governed by and construed in accordance with the **laws of India**, with exclusive jurisdiction vested in the courts of **New Delhi, India**.",

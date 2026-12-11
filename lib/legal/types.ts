@@ -22,7 +22,8 @@ export type LegalDoc = {
   summary: string;
   updated: string;
   path: string;
-  pdf: string;
+  /** Downloadable copy. Leave out while no PDF matches the page. */
+  pdf?: string;
   intro: LegalBlock[];
   sections: LegalSection[];
 };

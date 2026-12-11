@@ -57,14 +57,16 @@ export function LegalPage({ doc, related }: { doc: LegalDoc; related: { label: s
             </dl>
 
             <div data-reveal className="mt-9 flex flex-wrap items-center gap-3">
-              <a
-                href={doc.pdf}
-                download
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-ink/15 px-5 text-ui font-medium text-ink transition-colors hover:bg-ink/5"
-              >
-                <Download aria-hidden className="size-4" />
-                Download PDF
-              </a>
+              {doc.pdf && (
+                <a
+                  href={doc.pdf}
+                  download
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-ink/15 px-5 text-ui font-medium text-ink transition-colors hover:bg-ink/5"
+                >
+                  <Download aria-hidden className="size-4" />
+                  Download PDF
+                </a>
+              )}
               <SiteLink
                 href={related.href}
                 className="group inline-flex h-11 items-center gap-2 rounded-full px-4 text-ui font-medium text-ink-soft transition-colors hover:text-ink"
@@ -115,7 +117,7 @@ export function LegalPage({ doc, related }: { doc: LegalDoc; related: { label: s
 
               <div className="mt-16 flex flex-col gap-6 rounded-[28px] border border-white bg-white/80 p-6 shadow-soft backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between sm:p-8">
                 <div>
-                  <p className="h-display text-title text-ink">Questions about this policy?</p>
+                  <p className="h-display text-title text-ink">Have a question?</p>
                   <p className="mt-2 max-w-sm leading-relaxed text-muted">
                     Write to us. Grievances and data requests are acknowledged within 48 to 72 hours.
                   </p>

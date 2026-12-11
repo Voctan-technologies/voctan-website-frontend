@@ -96,6 +96,11 @@ export function Footer({ closing = true }: { closing?: boolean }) {
                 </SiteLink>
               </li>
               <li>
+                <SiteLink href={legal.terms} className="transition-colors hover:text-ink">
+                  Terms of Use
+                </SiteLink>
+              </li>
+              <li>
                 <SiteLink href={legal.cookies} className="transition-colors hover:text-ink">
                   Cookie Policy
                 </SiteLink>

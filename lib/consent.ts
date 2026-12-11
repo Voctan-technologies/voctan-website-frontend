@@ -1,73 +1,75 @@
 /*
-  Cookie consent, as described in the Voctan Cookie Preferences Notice:
-  choices live in this browser's localStorage under VOCTAN_COOKIE_CONSENT
-  for at most 12 months. Essential cookies are always on.
+  Cookie consent, as described in the Cookie Policy (/cookies): choices live
+  in this browser's localStorage under VOCTAN_COOKIE_CONSENT for at most
+  12 months. Strictly necessary items are always on; Functional and
+  Analytics are optional and off until the visitor allows them.
 
-  Anything that sets a non-essential cookie later (analytics, ads, social
-  embeds) must check `hasConsent(category)` first, and can listen for the
+  Anything optional added later (app settings such as VOCTAN_DUB_PREFS,
+  analytics) must check `hasConsent(category)` first, and can listen for the
   `voctan:consent` event to start once the visitor allows it.
+
+  VERSION goes up whenever the categories change. A stored choice from an
+  older version (or anything that doesn't parse) reads as "no choice yet",
+  so the visitor is asked again.
 */
 
 export const CONSENT_KEY = "VOCTAN_COOKIE_CONSENT";
 export const CONSENT_EVENT = "voctan:consent";
 export const OPEN_PREFERENCES_EVENT = "voctan:open-cookie-preferences";
+/** 1: six categories (December 6, 2026). 2: strictly necessary, functional, analytics. */
+const VERSION = 2;
 const MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 
-export type Category = "performance" | "analytics" | "advertising" | "social" | "unclassified";
+export type Category = "functional" | "analytics";
 
 export const CATEGORIES: Array<{ id: Category | "essential"; name: string; text: string }> = [
   {
     id: "essential",
     name: "Strictly necessary",
-    text: "Needed for the site to work: secure account areas, sign-in sessions, protection against forged requests, and remembering these choices.",
+    text: "Keeps the site secure, keeps you signed in to the app, and remembers these choices.",
   },
   {
-    id: "performance",
-    name: "Performance and functionality",
-    text: "Make the site faster and more useful. Without them, some features, such as dubbing players and theme preferences, may not work.",
+    id: "functional",
+    name: "Functional",
+    text: "Remembers your settings in the app, such as your last-used languages.",
   },
   {
     id: "analytics",
-    name: "Analytics and customization",
-    text: "Help us understand how the site is used, measure our outreach and shape the site around you.",
-  },
-  {
-    id: "advertising",
-    name: "Advertising",
-    text: "Make ads more relevant to you, stop the same ad from repeating, and make sure ads display properly.",
-  },
-  {
-    id: "social",
-    name: "Social networking",
-    text: "Let you share pages and dubbed previews on social networks. They may also be used for advertising.",
-  },
-  {
-    id: "unclassified",
-    name: "Unclassified",
-    text: "Cookies we are still classifying with the help of their providers.",
+    name: "Analytics",
+    text: "Helps us understand how the site is used. We don’t use any analytics today.",
   },
 ];
 
 export type Choices = Record<Category, boolean>;
 
 export type Consent = {
-  version: 1;
+  version: typeof VERSION;
   essential: true;
   choices: Choices;
   savedAt: string;
   expiresAt: string;
 };
 
-export const NONE: Choices = { performance: false, analytics: false, advertising: false, social: false, unclassified: false };
-export const ALL: Choices = { performance: true, analytics: true, advertising: true, social: true, unclassified: true };
+export const NONE: Choices = { functional: false, analytics: false };
+export const ALL: Choices = { functional: true, analytics: true };
 
+/** The saved choice, or null if there is none, it has expired, or it was made under older categories. */
 export function readConsent(): Consent | null {
   try {
     const raw = window.localStorage.getItem(CONSENT_KEY);
     if (!raw) return null;
-    const c = JSON.parse(raw) as Consent;
-    if (c.version !== 1 || Date.parse(c.expiresAt) < Date.now()) return null;
-    return c;
+    const c: unknown = JSON.parse(raw);
+    if (!c || typeof c !== "object") return null;
+    const { version, choices, savedAt, expiresAt } = c as Record<string, unknown>;
+    if (version !== VERSION || typeof expiresAt !== "string" || !(Date.parse(expiresAt) > Date.now())) return null;
+    const picked = choices && typeof choices === "object" ? (choices as Record<string, unknown>) : {};
+    return {
+      version: VERSION,
+      essential: true,
+      choices: { functional: picked.functional === true, analytics: picked.analytics === true },
+      savedAt: typeof savedAt === "string" ? savedAt : "",
+      expiresAt,
+    };
   } catch {
     return null;
   }
@@ -76,9 +78,9 @@ export function readConsent(): Consent | null {
 export function saveConsent(choices: Choices): Consent {
   const now = Date.now();
   const consent: Consent = {
-    version: 1,
+    version: VERSION,
     essential: true,
-    choices,
+    choices: { functional: choices.functional, analytics: choices.analytics },
     savedAt: new Date(now).toISOString(),
     expiresAt: new Date(now + MAX_AGE_MS).toISOString(),
   };
