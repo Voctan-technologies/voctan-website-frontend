@@ -10,7 +10,6 @@ import {
   Presentation,
   Radio,
   RefreshCw,
-  ScanSearch,
   Upload,
   UserRound,
   X,
@@ -55,33 +54,65 @@ const VOICES: { id: VoiceChoice; label: string; text: string; icon: typeof UserR
     ready: true,
   },
   {
-    id: "profile",
-    label: "Saved voice",
-    text: "A voice you copied before. None saved yet.",
-    icon: AudioLines,
-    ready: false,
-  },
-  {
     id: "stock",
     label: "Studio voice",
     text: "A natural stock voice. No one’s voice is copied.",
     icon: AudioLines,
     ready: true,
   },
+  {
+    id: "profile",
+    label: "Saved voice",
+    text: "A voice you copied before, used again.",
+    icon: AudioLines,
+    ready: false,
+  },
 ];
 
-/** One numbered step of the form. */
-function Step({ n, title, aside, children }: { n: number; title: string; aside?: ReactNode; children: ReactNode }) {
+type StepState = "done" | "current" | "next";
+
+/**
+ * One step of the form: the title, what to do in a line under it, and the
+ * step to do now outlined in violet. A finished step gets a dark tick.
+ */
+function Step({
+  n,
+  title,
+  hint,
+  state,
+  aside,
+  children,
+}: {
+  n: number;
+  title: string;
+  hint: string;
+  state: StepState;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section aria-labelledby={`step-${n}`} className="rounded-[24px] border border-ink/[0.07] bg-white p-5 sm:p-6">
-      <div className="flex items-center gap-3">
-        <span className="grid size-7 flex-none place-items-center rounded-full bg-charcoal font-mono text-xs text-white">
-          {n}
-        </span>
-        <h2 id={`step-${n}`} className="text-lead font-semibold tracking-[-0.01em] text-ink">
-          {title}
-        </h2>
-        {aside ? <div className="ml-auto text-sm text-faint">{aside}</div> : null}
+    <section
+      aria-labelledby={`step-${n}`}
+      className={cn(
+        "rounded-[24px] border bg-white p-5 transition-[border-color,box-shadow] sm:p-6",
+        state === "current" ? "border-violet-300 shadow-[0_24px_60px_-40px_rgb(93_96_162/0.6)]" : "border-ink/[0.07]",
+      )}
+    >
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 id={`step-${n}`} className="h-display text-title text-ink">
+            {title}
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">{hint}</p>
+        </div>
+        <div className="flex flex-none items-center gap-2.5 text-sm text-faint">
+          {aside}
+          {state === "done" ? (
+            <span className="violet grid size-7 place-items-center rounded-full">
+              <Check aria-label="Done" strokeWidth={3} className="size-3.5" />
+            </span>
+          ) : null}
+        </div>
       </div>
       <div className="mt-5">{children}</div>
     </section>
@@ -104,7 +135,7 @@ function Tick({
         aria-hidden
         className={cn(
           "mt-0.5 grid size-5 flex-none place-items-center rounded-md border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 peer-focus-visible:ring-offset-2",
-          checked ? "border-charcoal bg-charcoal text-white" : "border-ink/20 bg-white",
+          checked ? "border-violet-600 bg-violet-600 text-white" : "border-violet-300 bg-white",
         )}
       >
         {checked ? <Check strokeWidth={3} className="size-3.5" /> : null}
@@ -114,10 +145,22 @@ function Tick({
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+/** A line of the summary, ticked once that part of the dub is set. */
+function Row({ label, done, children }: { label: string; done: boolean; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
-      <dt className="flex-none text-sm whitespace-nowrap text-muted">{label}</dt>
+      <dt className="flex flex-none items-center gap-2.5 text-sm whitespace-nowrap text-ink-soft">
+        <span
+          aria-hidden
+          className={cn(
+            "grid size-5 place-items-center rounded-full transition-colors",
+            done ? "violet" : "border-[1.5px] border-dashed border-violet-300",
+          )}
+        >
+          {done ? <Check strokeWidth={3} className="size-3" /> : null}
+        </span>
+        {label}
+      </dt>
       <dd className="text-right text-sm font-medium text-ink">{children}</dd>
     </div>
   );
@@ -145,7 +188,6 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
   const [consent, setConsent] = useState(false);
   const [glossary, setGlossary] = useState<string[]>([]);
   const [term, setTerm] = useState("");
-  const [owns, setOwns] = useState(false);
 
   // the preview link to the picked file is released when it changes or the form goes away
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
@@ -206,11 +248,9 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
           ? "Pick at least one language."
           : voice === "fromVideo" && !consent
             ? "Tick the voice permission."
-            : !owns
-              ? "Confirm the video is yours to dub."
-              : credits > balance
-                ? `This dub needs ${credits.toLocaleString("en-IN")} credits; you have ${balance.toLocaleString("en-IN")}.`
-                : "";
+            : credits > balance
+              ? `This dub needs ${credits.toLocaleString("en-IN")} credits; you have ${balance.toLocaleString("en-IN")}.`
+              : "";
 
   const start = () => {
     if (missing || !file || voice === "profile") return;
@@ -223,13 +263,24 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
     });
   };
 
+  // where the form stands: each step is done, the one to do now, or still ahead
+  const videoDone = Boolean(file) && (duration !== null || unreadable);
+  const langsDone = langs.length > 0;
+  const voiceDone = voice === "stock" || (voice === "fromVideo" && consent);
+  const current = !videoDone ? 1 : !langsDone ? 2 : !voiceDone ? 3 : 0;
+  const stateOf = (n: number, done: boolean): StepState => (done ? "done" : n === current ? "current" : "next");
+
   const available = languages.languages.map((l) => ({ api: l.code, ...languageOf(l.code, languages.languages) }));
   const chosen = available.filter((l) => langs.includes(l.api));
 
   return (
-    <div className="space-y-6">
-      {/* mode */}
-      <div role="radiogroup" aria-label="Dub mode" className="grid gap-3 sm:grid-cols-3">
+    <div className="space-y-7">
+      {/* what to dub: a tab bar, so it does not read as another step */}
+      <div
+        role="radiogroup"
+        aria-label="What to dub"
+        className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full bg-white p-1 sm:gap-1 sm:p-1.5 ring-1 ring-ink/[0.07] [scrollbar-width:none]"
+      >
         {MODES.map((m) => (
           <button
             key={m.id}
@@ -237,34 +288,19 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
             role="radio"
             aria-checked={m.ready}
             disabled={!m.ready}
+            title={m.text}
             className={cn(
-              "flex items-start gap-3 rounded-[20px] p-4 text-left transition-colors",
-              m.ready
-                ? "charcoal text-white shadow-[0_18px_40px_-24px_rgb(20_20_40/0.7)]"
-                : "cursor-not-allowed border border-dashed border-ink/15 bg-white/50 text-ink-soft",
+              "inline-flex h-10 flex-none items-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors sm:gap-2 sm:px-4",
+              m.ready ? "violet" : "cursor-not-allowed text-faint",
             )}
           >
-            <span
-              className={cn(
-                "grid size-10 flex-none place-items-center rounded-xl",
-                m.ready ? "bg-white/12" : "bg-ink/[0.05]",
-              )}
-            >
-              <m.icon aria-hidden className="size-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
-                <span className="whitespace-nowrap">{m.label}</span>
-                {!m.ready ? (
-                  <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 font-mono text-[10px] tracking-[0.12em] text-faint uppercase">
-                    Soon
-                  </span>
-                ) : null}
+            <m.icon aria-hidden className="hidden size-4 sm:block" />
+            {m.label}
+            {!m.ready ? (
+              <span className="rounded-full bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[9px] tracking-[0.12em] uppercase">
+                Soon
               </span>
-              <span className={cn("mt-1 block text-caption leading-snug", m.ready ? "text-white/65" : "text-faint")}>
-                {m.text}
-              </span>
-            </span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -272,9 +308,14 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           {/* 1. video */}
-          <Step n={1} title="Your video" aside={`Up to ${minutes} min, ${fmtBytes(limits.maxUploadBytes)}`}>
+          <Step
+            n={1}
+            title="Your video"
+            hint={`The recorded video you want to dub. Up to ${minutes} minutes and ${fmtBytes(limits.maxUploadBytes)}.`}
+            state={stateOf(1, videoDone)}
+          >
             {file ? (
-              <div className="flex flex-col gap-4 rounded-2xl bg-sunken p-3 sm:flex-row sm:items-center">
+              <div className="violet-wash flex flex-col gap-4 rounded-[20px] border border-violet-200 p-3 sm:flex-row sm:items-center">
                 <video
                   src={url}
                   muted
@@ -282,13 +323,13 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                   preload="metadata"
                   onLoadedMetadata={(e) => onMeta(e.currentTarget)}
                   onError={() => setUnreadable(true)}
-                  className="aspect-video w-full flex-none rounded-xl bg-charcoal object-cover sm:w-44"
+                  className="aspect-video w-full flex-none rounded-xl bg-violet-100 object-cover sm:w-44"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-ink">{file.name}</p>
-                  <p className="mt-1 font-mono text-caption text-faint">
+                  <p className="mt-1 font-mono text-caption text-muted">
                     {fmtBytes(file.size)}
-                    <span className="mx-2 text-ink/15">|</span>
+                    <span className="mx-2 text-violet-300">|</span>
                     {duration !== null ? fmtTime(duration) : unreadable ? "length checked on upload" : "reading length"}
                   </p>
                   {unreadable ? (
@@ -301,7 +342,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                   <button
                     type="button"
                     onClick={() => input.current?.click()}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-medium text-ink ring-1 ring-ink/10 hover:bg-ink/[0.03]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-medium text-ink ring-1 ring-violet-200 transition-colors hover:bg-violet-50"
                   >
                     <RefreshCw aria-hidden className="size-3.5" />
                     Replace
@@ -310,7 +351,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                     type="button"
                     onClick={clear}
                     aria-label="Remove video"
-                    className="grid size-9 place-items-center rounded-full bg-white text-ink-soft ring-1 ring-ink/10 hover:text-ink"
+                    className="grid size-9 place-items-center rounded-full bg-white text-ink-soft ring-1 ring-violet-200 transition-colors hover:bg-violet-50 hover:text-ink"
                   >
                     <X aria-hidden className="size-4" />
                   </button>
@@ -334,11 +375,12 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                   pick(e.dataTransfer.files[0]);
                 }}
                 className={cn(
-                  "flex cursor-pointer flex-col items-center rounded-[20px] border-2 border-dashed px-6 py-10 text-center transition-colors focus-visible:ring-4 focus-visible:ring-violet-200 focus-visible:outline-none",
-                  drag ? "border-violet-400 bg-violet-50" : "border-ink/12 bg-sunken/60 hover:border-ink/25",
+                  "violet-wash group relative isolate flex cursor-pointer flex-col items-center overflow-hidden rounded-[20px] border-2 border-dashed px-6 py-10 text-center transition-colors focus-visible:ring-4 focus-visible:ring-violet-200 focus-visible:outline-none sm:py-12",
+                  drag ? "border-violet-500 bg-violet-50" : "border-violet-300 hover:border-violet-400",
                 )}
               >
-                <span className="charcoal grid size-12 place-items-center rounded-2xl">
+                <span aria-hidden className="ring-lines pointer-events-none absolute inset-0 -z-10" />
+                <span className="violet grid size-12 place-items-center rounded-2xl transition-transform duration-300 group-hover:-translate-y-0.5">
                   <Upload aria-hidden className="size-5" />
                 </span>
                 <p className="mt-4 font-medium text-ink">Drop a video here, or choose a file</p>
@@ -363,12 +405,18 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
           </Step>
 
           {/* 2. languages */}
-          <Step n={2} title="Languages" aside={`${langs.length} of ${maxLangs}`}>
-            <p className="flex items-center gap-2 text-sm text-muted">
-              <ScanSearch aria-hidden className="size-4 text-violet-600" />
-              We detect the language spoken in the video. Pick the ones to dub it into.
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
+          <Step
+            n={2}
+            title="Languages"
+            hint={`Pick up to ${maxLangs} to dub into. You don't need to tell us what the video is in; we work that out.`}
+            state={stateOf(2, langsDone)}
+            aside={
+              <span className={cn("font-mono tabular-nums", langs.length > 0 && "text-ink")}>
+                {langs.length} of {maxLangs}
+              </span>
+            }
+          >
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
               {available.map((l) => {
                 const on = langs.includes(l.api);
                 const full = !on && langs.length >= maxLangs;
@@ -382,16 +430,16 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                     className={cn(
                       "relative flex flex-col items-start rounded-2xl border px-3.5 py-3 text-left transition-colors",
                       on
-                        ? "border-charcoal bg-charcoal text-white"
-                        : "border-ink/10 bg-white text-ink hover:border-ink/25 disabled:cursor-not-allowed disabled:opacity-45",
+                        ? "violet border-transparent"
+                        : "border-ink/10 bg-white text-ink hover:border-violet-300 hover:bg-violet-50/50 disabled:cursor-not-allowed disabled:opacity-45",
                     )}
                   >
                     <span lang={l.code} className="text-lead leading-tight">
                       {l.native}
                     </span>
-                    <span className={cn("mt-0.5 text-caption", on ? "text-white/60" : "text-faint")}>{l.name}</span>
+                    <span className={cn("mt-0.5 text-caption", on ? "text-white/80" : "text-faint")}>{l.name}</span>
                     {on ? (
-                      <span className="absolute top-2.5 right-2.5 grid size-4.5 place-items-center rounded-full bg-white text-ink">
+                      <span className="absolute top-2.5 right-2.5 grid size-4.5 place-items-center rounded-full bg-white text-violet-600">
                         <Check strokeWidth={3} className="size-3" />
                       </span>
                     ) : null}
@@ -402,70 +450,86 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
           </Step>
 
           {/* 3. voice */}
-          <Step n={3} title="Voice">
-            <div role="radiogroup" aria-label="Voice" className="grid gap-2.5 md:grid-cols-3">
+          <Step n={3} title="Voice" hint="Whose voice speaks the dub." state={stateOf(3, voiceDone)}>
+            <div role="radiogroup" aria-label="Voice" className="space-y-2.5">
               {VOICES.map((v) => {
                 const on = voice === v.id;
                 return (
-                  <label
+                  <div
                     key={v.id}
                     className={cn(
-                      "relative flex flex-col rounded-2xl border p-4 transition-colors",
+                      "overflow-hidden rounded-2xl border transition-colors",
                       !v.ready
-                        ? "cursor-not-allowed border-dashed border-ink/12 opacity-60"
+                        ? "border-dashed border-ink/12"
                         : on
-                          ? "cursor-pointer border-charcoal bg-sunken ring-1 ring-charcoal"
-                          : "cursor-pointer border-ink/10 hover:border-ink/25",
+                          ? "border-violet-300 bg-violet-50 shadow-[0_18px_40px_-30px_rgb(93_96_162/0.6)]"
+                          : "border-ink/10",
                     )}
                   >
-                    <input
-                      type="radio"
-                      name="voice"
-                      value={v.id}
-                      checked={on}
-                      disabled={!v.ready}
-                      onChange={() => setVoice(v.id)}
-                      className="peer sr-only"
-                    />
-                    <span className="flex items-center gap-2 pr-6">
-                      <v.icon aria-hidden className="size-4 text-ink-soft" />
-                      <span className="font-medium text-ink">{v.label}</span>
-                    </span>
-                    <span className="mt-1.5 text-caption leading-snug text-muted">{v.text}</span>
-                    <span
-                      aria-hidden
+                    <label
                       className={cn(
-                        "absolute top-4 right-4 size-4 rounded-full border-2 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 peer-focus-visible:ring-offset-2",
-                        on ? "border-charcoal bg-charcoal shadow-[inset_0_0_0_2.5px_white]" : "border-ink/20",
+                        "relative flex items-start gap-3.5 p-4",
+                        v.ready ? "cursor-pointer" : "cursor-not-allowed opacity-60",
+                        v.ready && !on && "hover:bg-ink/[0.02]",
                       )}
-                    />
-                  </label>
+                    >
+                      <input
+                        type="radio"
+                        name="voice"
+                        value={v.id}
+                        checked={on}
+                        disabled={!v.ready}
+                        onChange={() => setVoice(v.id)}
+                        className="peer sr-only"
+                      />
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "mt-0.5 grid size-5 flex-none place-items-center rounded-full border-2 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 peer-focus-visible:ring-offset-2",
+                          on ? "border-violet-600" : "border-ink/20",
+                        )}
+                      >
+                        {on ? <span className="size-2.5 rounded-full bg-violet-600" /> : null}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <v.icon aria-hidden className={cn("size-4", on ? "text-violet-600" : "text-ink-soft")} />
+                          <span className="font-medium text-ink">{v.label}</span>
+                          {!v.ready ? (
+                            <span className="rounded-full bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[9px] tracking-[0.12em] text-faint uppercase">
+                              Soon
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="mt-1 block text-sm leading-snug text-muted">{v.text}</span>
+                      </span>
+                    </label>
+                    {on && v.id === "fromVideo" ? (
+                      <div className="border-t border-violet-200 px-4 py-3.5 sm:pl-[3.25rem]">
+                        <Tick checked={consent} onChange={setConsent}>
+                          {languages.consent.voiceFromVideo}
+                        </Tick>
+                      </div>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>
-            {voice === "fromVideo" ? (
-              <div className="mt-4 rounded-2xl bg-violet-50 p-4">
-                <Tick checked={consent} onChange={setConsent}>
-                  {languages.consent.voiceFromVideo}
-                </Tick>
-              </div>
-            ) : null}
           </Step>
 
           {/* 4. words */}
-          <Step n={4} title="Words to keep">
-            <p className="flex items-start gap-2 text-sm leading-relaxed text-muted">
-              <Info aria-hidden className="mt-0.5 size-4 flex-none text-violet-600" />
-              Music and effects always stay under the new voice.
-            </p>
-            <div className="mt-5 border-t border-ink/[0.07] pt-5">
-              <label htmlFor="glossary" className="font-medium text-ink">
-                Words to keep as they are
+          <Step
+            n={4}
+            title="Words to keep"
+            hint="Names of people, brands or your channel, kept as they are and never translated."
+            state={glossary.length ? "done" : "next"}
+            aside={<span className="rounded-full bg-sunken px-2.5 py-1 text-caption text-muted">Optional</span>}
+          >
+            <div>
+              <label htmlFor="glossary" className="sr-only">
+                A word to keep
               </label>
-              <p className="mt-1 text-sm text-muted">
-                Names of people, brands or your channel. We never translate them.
-              </p>
-              <div className="mt-3 flex gap-2">
+              <div className="flex gap-2">
                 <input
                   id="glossary"
                   value={term}
@@ -516,41 +580,52 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
 
         {/* summary */}
         <aside aria-label="Summary" className="xl:sticky xl:top-8">
-          <div className="rounded-[24px] border border-ink/[0.07] bg-white p-5 shadow-[0_30px_70px_-48px_rgb(40_40_80/0.55)] sm:p-6">
-            <h2 className="h-display text-title text-ink">Summary</h2>
-            <dl className="mt-3 divide-y divide-ink/[0.07]">
-              <Row label="Video">
-                <span className="block max-w-[170px] truncate">
-                  {file ? file.name : <span className="text-faint">None yet</span>}
-                </span>
+          <div className="violet-wash relative isolate overflow-hidden rounded-[24px] border border-violet-200 p-5 shadow-[0_30px_70px_-44px_rgb(93_96_162/0.6)] sm:p-6">
+            <span aria-hidden className="ring-lines pointer-events-none absolute inset-0 -z-10" />
+            <h2 className="h-display text-title text-ink">Your dub</h2>
+            <dl className="mt-3 divide-y divide-violet-200/70">
+              <Row label="Video" done={videoDone}>
+                {file ? (
+                  <span className="flex max-w-[180px] flex-col items-end">
+                    <span className="block max-w-full truncate">{file.name}</span>
+                    <span className="font-mono text-caption font-normal text-faint">
+                      {duration ? fmtTime(duration) : unreadable ? "length on upload" : "reading length"}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="font-normal text-faint">Not added</span>
+                )}
               </Row>
-              <Row label="Length">
-                {duration ? fmtTime(duration) : <span className="text-faint">{unreadable ? "On upload" : "0:00"}</span>}
-              </Row>
-              <Row label="Languages">
+              <Row label="Languages" done={langsDone}>
                 {chosen.length ? (
                   <span className="flex max-w-[190px] flex-wrap justify-end gap-1">
                     {chosen.map((l) => (
-                      <span key={l.api} className="rounded-full bg-sunken px-2 py-0.5 text-caption">
+                      <span key={l.api} className="rounded-full bg-violet-100 px-2 py-0.5 text-caption text-violet-700">
                         {l.name}
                       </span>
                     ))}
                   </span>
                 ) : (
-                  <span className="text-faint">None yet</span>
+                  <span className="font-normal text-faint">None picked</span>
                 )}
               </Row>
-              <Row label="Voice">{VOICES.find((v) => v.id === voice)!.label}</Row>
-              <Row label="Background sound">Kept</Row>
-              <Row label="You get">
-                <span className="font-normal text-ink-soft">A video and subtitles per language</span>
+              <Row label="Voice" done={voiceDone}>
+                <span className="block max-w-[170px]">
+                  {VOICES.find((v) => v.id === voice)!.label}
+                  {voice === "fromVideo" && !consent ? (
+                    <span className="block text-caption font-normal text-violet-600">needs your permission</span>
+                  ) : null}
+                </span>
               </Row>
             </dl>
+            <p className="mt-1 mb-4 text-caption leading-relaxed text-muted">
+              You get a dubbed video and subtitles for each language. Music and effects stay under the new voice.
+            </p>
 
-            <div className="mt-2 flex items-end justify-between rounded-2xl bg-sunken px-4 py-3.5">
+            <div className="violet mt-2 flex items-end justify-between rounded-2xl px-4 py-3.5">
               <div>
-                <p className="text-caption text-muted">Credits</p>
-                <p className="font-mono text-xs text-faint">
+                <p className="text-caption text-white/85">Credits</p>
+                <p className="font-mono text-xs text-white/65">
                   {duration && langs.length
                     ? `${Math.ceil(duration)} s × ${langs.length}`
                     : unreadable && langs.length
@@ -561,43 +636,49 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
               <p
                 className={cn(
                   "font-mono text-h4 leading-none font-medium tabular-nums",
-                  credits > balance ? "text-rose-600" : "text-ink",
+                  credits > balance ? "text-rose-100" : "text-white",
                 )}
               >
                 {credits.toLocaleString("en-IN")}
               </p>
             </div>
-            <p className="mt-2 px-1 text-caption text-faint">
-              Your balance: <span className="font-mono text-ink-soft">{balance.toLocaleString("en-IN")}</span>. Credits
-              are held when the dub starts; a language that fails gets them back.
+            <p className="mt-2 px-1 text-caption text-muted">
+              Your balance: <span className="font-mono text-ink">{balance.toLocaleString("en-IN")}</span>. Credits are
+              held when the dub starts; a language that fails gets them back.
             </p>
-
-            <div className="mt-5">
-              <Tick checked={owns} onChange={setOwns}>
-                {languages.consent.ownsVideo}
-              </Tick>
-            </div>
 
             <button
               type="button"
               onClick={start}
               disabled={Boolean(missing)}
-              className="btn-charcoal group mt-5 inline-flex h-11 w-full items-center justify-between rounded-full pr-1.5 pl-5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-55"
+              className="btn-charcoal group mt-5 inline-flex h-11 w-full items-center justify-between rounded-full pr-1.5 pl-5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-50"
             >
               Start dubbing
               <span className="grid size-8 place-items-center rounded-full bg-white text-ink transition-transform duration-300 group-hover:rotate-45">
                 <ArrowUpRight aria-hidden strokeWidth={2.2} className="size-4" />
               </span>
             </button>
-            <p aria-live="polite" className="mt-3 flex min-h-5 items-center gap-1.5 text-caption text-faint">
+            <p
+              aria-live="polite"
+              className={cn(
+                "mt-3 flex min-h-5 items-start gap-1.5 text-sm leading-snug",
+                missing ? "text-ink-soft" : "text-violet-700",
+              )}
+            >
               {missing ? (
                 <>
-                  <Info aria-hidden className="size-3.5 flex-none" />
+                  <Info aria-hidden className="mt-0.5 size-4 flex-none text-violet-500" />
                   {missing}
                 </>
               ) : (
-                "Ready to start."
+                <>
+                  <Check aria-hidden strokeWidth={2.5} className="mt-0.5 size-4 flex-none" />
+                  Ready to start.
+                </>
               )}
+            </p>
+            <p className="mt-4 border-t border-violet-200/70 pt-4 text-caption leading-relaxed text-muted">
+              By starting, you confirm: “{languages.consent.ownsVideo}”
             </p>
           </div>
         </aside>

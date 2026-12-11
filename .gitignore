@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# sample videos for the dub app's preview mode (next dev), see lib/preview.ts
+/public/dev-preview/

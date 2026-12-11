@@ -226,6 +226,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Sidebar />
           <TopBar />
           <div className="min-w-0">{inner}</div>
+          {/* preview mode (lib/preview.ts): written out so a production build drops it */}
+          {process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DUB_PREVIEW !== "off" ? (
+            <p
+              title="next dev shows sample data. Put NEXT_PUBLIC_DUB_PREVIEW=off in .env.local to use the real API."
+              className="fixed right-3 bottom-3 z-40 rounded-full bg-amber-50 px-3 py-1.5 text-caption font-medium text-amber-900 shadow-sm ring-1 ring-amber-200"
+            >
+              Sample data, dev only
+            </p>
+          ) : null}
         </div>
       )}
     >

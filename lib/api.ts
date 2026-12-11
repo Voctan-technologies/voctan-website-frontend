@@ -5,7 +5,14 @@
 
   NEXT_PUBLIC_API_URL picks the API; without it, local development talks to
   http://localhost:8080/v0 and a production build to https://api.voctan.com/v0.
+
+  Under `next dev` the calls are answered by sample data instead (lib/preview.ts)
+  unless NEXT_PUBLIC_DUB_PREVIEW=off. That check is written out where it is used,
+  and the sample data is loaded with import(), so a production build leaves it
+  out completely.
 */
+
+import { ApiError } from "./api-error";
 
 export const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
@@ -100,19 +107,7 @@ export type Page<T> = { items: T[]; nextCursor: string | null };
 
 // ---------- errors ----------
 
-export class ApiError extends Error {
-  constructor(
-    /** Branch on this, never on the message. NETWORK when the API could not be reached. */
-    readonly code: string,
-    /** Written for users: safe to show as it is. */
-    message: string,
-    readonly status: number,
-    readonly details: Record<string, unknown> = {},
-    readonly requestId: string | null = null,
-  ) {
-    super(message);
-  }
-}
+export { ApiError };
 
 /** A session that ended mid-visit: the workspace listens for this and sends the person to sign in. */
 export const AUTH_LOST = "voctan:auth-lost";
@@ -123,6 +118,8 @@ const unreachable = () =>
 type Options = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; signal?: AbortSignal };
 
 export async function api<T>(path: string, { method = "GET", body, signal }: Options = {}): Promise<T> {
+  if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DUB_PREVIEW !== "off")
+    return import("./preview").then((p) => p.previewApi<T>(path, method));
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -308,6 +305,17 @@ export async function uploadVideo(
  * ended session). Returns a function that stops listening.
  */
 export function followJob(id: string, onEvent: (e: JobEvent) => void, onDrop: () => void): () => void {
+  if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DUB_PREVIEW !== "off") {
+    let stop = () => {};
+    let gone = false;
+    void import("./preview").then((p) => {
+      if (!gone) stop = p.previewFollow(id, onEvent, onDrop);
+    });
+    return () => {
+      gone = true;
+      stop();
+    };
+  }
   const es = new EventSource(`${API_URL}/jobs/${id}/events`, { withCredentials: true });
   es.onmessage = (m) => {
     let ev: JobEvent;

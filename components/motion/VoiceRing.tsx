@@ -51,7 +51,10 @@ const INNER = Array.from({ length: 96 }, (_, i) => {
   const a = (i / 96) * Math.PI * 2;
   const r0 = R_FILL - 96;
   const r1 = i % 4 === 0 ? r0 + 16 : r0 + 9;
-  return [C + r0 * Math.cos(a), C + r0 * Math.sin(a), C + r1 * Math.cos(a), C + r1 * Math.sin(a)];
+  // rounded: the server and the browser disagree in the last digits, which React reports as a mismatch
+  return [C + r0 * Math.cos(a), C + r0 * Math.sin(a), C + r1 * Math.cos(a), C + r1 * Math.sin(a)].map(
+    (n) => Math.round(n * 100) / 100,
+  );
 });
 
 /** Two rounds of the ten languages, evenly spaced. */

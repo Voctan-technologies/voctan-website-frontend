@@ -33,8 +33,7 @@
   --color-violet-900: #272841;
 
   --shadow-card: 0 30px 70px -42px rgb(40 40 70 / 0.35);
-  --shadow-soft:
-    0 1px 2px rgb(23 22 28 / 0.05), 0 12px 30px -16px rgb(40 40 70 / 0.22);
+  --shadow-soft: 0 1px 2px rgb(23 22 28 / 0.05), 0 12px 30px -16px rgb(40 40 70 / 0.22);
 
   --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 
@@ -42,53 +41,21 @@
      the headline ladder steps by about 1.33 (a perfect fourth) on desktop,
      and a gentler 1.2 on phones. Each step grows from its phone size at
      390 px to its desktop size at 1440 px, then stops. */
-  --text-hero: clamp(
-    2.75rem,
-    1.729rem + 4.19vw,
-    5.5rem
-  ); /* 44 to 88: the title of each main page */
+  --text-hero: clamp(2.75rem, 1.729rem + 4.19vw, 5.5rem); /* 44 to 88: the title of each main page */
   --text-hero--line-height: 1;
-  --text-h1: clamp(
-    2.25rem,
-    1.6rem + 2.667vw,
-    4rem
-  ); /* 36 to 64: closing call, document titles */
+  --text-h1: clamp(2.25rem, 1.6rem + 2.667vw, 4rem); /* 36 to 64: closing call, document titles */
   --text-h1--line-height: 1;
-  --text-h2: clamp(
-    1.875rem,
-    1.457rem + 1.714vw,
-    3rem
-  ); /* 30 to 48: section titles */
+  --text-h2: clamp(1.875rem, 1.457rem + 1.714vw, 3rem); /* 30 to 48: section titles */
   --text-h2--line-height: 1.05;
-  --text-h3: clamp(
-    1.5rem,
-    1.221rem + 1.143vw,
-    2.25rem
-  ); /* 24 to 36: product names, big cards */
+  --text-h3: clamp(1.5rem, 1.221rem + 1.143vw, 2.25rem); /* 24 to 36: product names, big cards */
   --text-h3--line-height: 1.08;
-  --text-h4: clamp(
-    1.25rem,
-    1.111rem + 0.571vw,
-    1.625rem
-  ); /* 20 to 26: card and document headings */
+  --text-h4: clamp(1.25rem, 1.111rem + 0.571vw, 1.625rem); /* 20 to 26: card and document headings */
   --text-h4--line-height: 1.15;
-  --text-title: clamp(
-    1.125rem,
-    1.079rem + 0.19vw,
-    1.25rem
-  ); /* 18 to 20: card titles */
+  --text-title: clamp(1.125rem, 1.079rem + 0.19vw, 1.25rem); /* 18 to 20: card titles */
   --text-title--line-height: 1.3;
-  --text-intro: clamp(
-    1rem,
-    0.907rem + 0.381vw,
-    1.25rem
-  ); /* 16 to 20: the lead under a page title */
+  --text-intro: clamp(1rem, 0.907rem + 0.381vw, 1.25rem); /* 16 to 20: the lead under a page title */
   --text-intro--line-height: 1.6;
-  --text-lead: clamp(
-    1rem,
-    0.954rem + 0.19vw,
-    1.125rem
-  ); /* 16 to 18: the lead under a section title */
+  --text-lead: clamp(1rem, 0.954rem + 0.19vw, 1.125rem); /* 16 to 18: the lead under a section title */
   --text-lead--line-height: 1.65;
   --text-base: 1rem; /* 16: reading text */
   --text-base--line-height: 1.6;
@@ -109,13 +76,10 @@
    Indian scripts fall back to the system's Noto faces. */
 @theme inline {
   --font-display:
-    var(--font-voctan-display), var(--font-instrument-sans), ui-sans-serif,
-    system-ui, "Noto Sans", "Nirmala UI", sans-serif;
-  --font-sans:
-    var(--font-instrument-sans), ui-sans-serif, system-ui, "Noto Sans",
-    "Nirmala UI", sans-serif;
-  --font-mono:
-    var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+    var(--font-voctan-display), var(--font-instrument-sans), ui-sans-serif, system-ui, "Noto Sans", "Nirmala UI",
+    sans-serif;
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, "Noto Sans", "Nirmala UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
 }
 
 /* ---------------------------------------------------------------
@@ -312,11 +276,7 @@ body {
 /* Soft charcoal: a gradient with a faint lit edge, never flat black. */
 .charcoal {
   background:
-    radial-gradient(
-      70% 90% at 85% 0%,
-      rgb(150 154 220 / 0.26),
-      transparent 62%
-    ),
+    radial-gradient(70% 90% at 85% 0%, rgb(150 154 220 / 0.26), transparent 62%),
     linear-gradient(160deg, #3a3944 0%, #2d2c35 46%, #25242c 100%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
   color: #fff;
@@ -334,6 +294,28 @@ body {
   background: linear-gradient(180deg, #484752 0%, #36353f 100%);
 }
 
+/* the hero ring's violet as a surface: whatever is chosen or done in the dub app */
+.violet {
+  background:
+    radial-gradient(90% 120% at 85% 0%, rgb(194 198 240 / 0.45), transparent 60%),
+    linear-gradient(160deg, #7e83cf 0%, #6a6fb8 52%, #5d60a2 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    0 12px 26px -16px rgb(93 96 162 / 0.75);
+  color: #fff;
+}
+/* a pale surface with the site's violet wash */
+.violet-wash {
+  background:
+    radial-gradient(70% 90% at 100% 0%, rgb(163 169 229 / 0.36), transparent 70%),
+    radial-gradient(60% 70% at 0% 100%, rgb(202 206 238 / 0.42), transparent 72%), #fff;
+}
+/* faint rings from the top right corner, like the hero's dial */
+.ring-lines {
+  background: repeating-radial-gradient(circle at 100% 0%, rgb(117 122 196 / 0.16) 0 1px, transparent 1px 28px);
+  -webkit-mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 72%);
+}
 .card {
   border-radius: 26px;
   background: #fff;
@@ -351,17 +333,8 @@ body {
 /* the light lavender wash at the top of every page */
 .top-wash {
   background:
-    radial-gradient(
-      60% 75% at 100% 0%,
-      rgb(136 141 218 / 0.5) 0%,
-      rgb(170 174 233 / 0.28) 50%,
-      transparent 78%
-    ),
-    radial-gradient(
-      60% 60% at 0% 100%,
-      rgb(202 206 238 / 0.7) 0%,
-      transparent 70%
-    );
+    radial-gradient(60% 75% at 100% 0%, rgb(136 141 218 / 0.5) 0%, rgb(170 174 233 / 0.28) 50%, transparent 78%),
+    radial-gradient(60% 60% at 0% 100%, rgb(202 206 238 / 0.7) 0%, transparent 70%);
   -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
 }
@@ -370,18 +343,12 @@ body {
 .frame-lines {
   --line: rgb(119 124 195 / 0.17);
   --gap: 64px;
-  background-image: repeating-linear-gradient(
-    to right,
-    var(--line) 0 1px,
-    transparent 1px var(--gap)
-  );
+  background-image: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px var(--gap));
   -webkit-mask-image:
-    linear-gradient(to right, #000 25%, transparent 92%),
-    linear-gradient(to bottom, #000 50%, transparent 100%);
+    linear-gradient(to right, #000 25%, transparent 92%), linear-gradient(to bottom, #000 50%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(to right, #000 25%, transparent 92%),
-    linear-gradient(to bottom, #000 50%, transparent 100%);
+    linear-gradient(to right, #000 25%, transparent 92%), linear-gradient(to bottom, #000 50%, transparent 100%);
   mask-composite: intersect;
 }
 
@@ -392,12 +359,10 @@ body {
 .frame-lines-hole {
   --hole-fade: 56px;
   -webkit-mask-image:
-    linear-gradient(to right, #000 25%, transparent 92%),
-    linear-gradient(to bottom, #000 50%, transparent 100%),
+    linear-gradient(to right, #000 25%, transparent 92%), linear-gradient(to bottom, #000 50%, transparent 100%),
     linear-gradient(to bottom, transparent, #000 var(--hole-fade));
   mask-image:
-    linear-gradient(to right, #000 25%, transparent 92%),
-    linear-gradient(to bottom, #000 50%, transparent 100%),
+    linear-gradient(to right, #000 25%, transparent 92%), linear-gradient(to bottom, #000 50%, transparent 100%),
     linear-gradient(to bottom, transparent, #000 var(--hole-fade));
   -webkit-mask-size:
     100% 100%,
@@ -715,7 +680,12 @@ dialog.cookie-dialog::backdrop {
 
 /* the hero's spec strip: a violet run crosses its hairline while each language plays */
 .strip-run {
-  background: linear-gradient(90deg, rgb(163 169 229 / 0) 0%, var(--color-violet-300) 60%, var(--color-violet-500) 100%);
+  background: linear-gradient(
+    90deg,
+    rgb(163 169 229 / 0) 0%,
+    var(--color-violet-300) 60%,
+    var(--color-violet-500) 100%
+  );
   transform-origin: left center;
   animation: strip-run 2.8s linear both;
 }
