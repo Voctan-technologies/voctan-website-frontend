@@ -2,12 +2,15 @@
 
 import { LoaderCircle, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Reveals } from "@/components/motion/Reveals";
+import { Title } from "@/components/ui/Section";
 import { ApiError, createJob, uploadVideo } from "@/lib/api";
 import { jobHref } from "@/lib/site";
 import { fmtBytes } from "./format";
 import { NewDubForm, type DubRequest } from "./NewDubForm";
 import { useSession } from "./Session";
+import { WorkPage } from "./WorkPage";
 
 type Sending = { file: File; progress: number; phase: "upload" | "start" };
 
@@ -22,6 +25,24 @@ export function DubWorkspace() {
   const [sending, setSending] = useState<Sending | null>(null);
   const [error, setError] = useState("");
   const abort = useRef<AbortController | null>(null);
+  /** a dub started from this form, and the page went on to it */
+  const started = useRef(false);
+  /** a new key gives a fresh, empty form */
+  const [formKey, setFormKey] = useState(0);
+
+  // Next keeps this page alive, hidden, after you leave it (cacheComponents), state and all.
+  // Once a dub has started, coming back to New dub must show a fresh form, not the old
+  // "Starting your dub" screen still turning. Runs as the page is hidden.
+  useLayoutEffect(
+    () => () => {
+      if (!started.current) return;
+      started.current = false;
+      setSending(null);
+      setError("");
+      setFormKey((k) => k + 1);
+    },
+    [],
+  );
 
   // leaving the page mid-upload stops it
   useEffect(() => () => abort.current?.abort(), []);
@@ -47,6 +68,7 @@ export function DubWorkspace() {
         glossary: req.glossary.length ? req.glossary : undefined,
       });
       void refresh(); // credits are now held
+      started.current = true;
       router.push(jobHref(job.id));
     } catch (err) {
       setSending(null);
@@ -69,11 +91,11 @@ export function DubWorkspace() {
   const pct = sending ? Math.round(sending.progress * 100) : 0;
 
   return (
-    <main className="mx-auto max-w-[1200px] px-4 pt-8 pb-24 sm:px-8 lg:px-10 lg:pt-10">
+    <WorkPage>
       {!sending ? (
-        <header className="mb-7">
-          <h1 className="h-display text-h3 text-ink">New dub</h1>
-          <p className="mt-2 max-w-xl text-base leading-relaxed text-muted">
+        <header className="mb-8 sm:mb-10">
+          <Title as="h1" lines={["Dub your", "video."]} className="text-hero text-ink" />
+          <p data-reveal className="mt-5 max-w-[520px] text-intro text-pretty text-ink-soft">
             Upload a video and pick the languages. You get one dubbed video and one subtitle file for each.
           </p>
         </header>
@@ -88,19 +110,19 @@ export function DubWorkspace() {
       {sending ? (
         <section
           aria-live="polite"
-          className="mx-auto max-w-xl rounded-[24px] border border-ink/[0.07] bg-white p-6 sm:p-8"
+          className="mx-auto mt-4 max-w-xl rounded-[28px] border border-line bg-white p-6 shadow-[0_1px_2px_rgb(31_30_38/0.04)] sm:p-8"
         >
-          <span className="charcoal grid size-12 place-items-center rounded-2xl">
+          <span className="grid size-12 place-items-center rounded-2xl bg-violet-400 text-white">
             {sending.phase === "upload" ? (
               <Upload aria-hidden className="size-5" />
             ) : (
               <LoaderCircle aria-hidden className="size-5 animate-spin" />
             )}
           </span>
-          <h1 className="mt-5 h-display text-h4 text-ink">
+          <h1 className="mt-6 h-display text-h4 text-ink">
             {sending.phase === "upload" ? "Uploading" : "Starting your dub"}
           </h1>
-          <p className="mt-1.5 truncate text-ui text-ink-soft">{sending.file.name}</p>
+          <p className="mt-2 truncate text-ui text-ink-soft">{sending.file.name}</p>
           <div className="mt-6 flex items-center justify-between text-caption">
             <span className="text-muted">
               {sending.phase === "upload"
@@ -115,10 +137,10 @@ export function DubWorkspace() {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Upload progress"
-            className="mt-2 h-2 overflow-hidden rounded-full bg-sunken"
+            className="mt-2 h-2 overflow-hidden rounded-full bg-violet-100"
           >
             <div
-              className="h-full rounded-full bg-[linear-gradient(90deg,#757ac4,#a3a9e5)] transition-[width] duration-300"
+              className="h-full rounded-full bg-violet-400 transition-[width] duration-300"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -126,7 +148,7 @@ export function DubWorkspace() {
             <button
               type="button"
               onClick={stop}
-              className="mt-6 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-ink-soft ring-1 ring-ink/12 transition-colors hover:bg-ink/[0.04] hover:text-ink"
+              className="mt-7 inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-5 text-ui font-medium text-ink transition-colors hover:border-ink/25"
             >
               <X aria-hidden className="size-4" />
               Cancel upload
@@ -137,8 +159,9 @@ export function DubWorkspace() {
 
       {/* hidden, not unmounted, while sending: a failed start comes back to the same choices */}
       <div hidden={Boolean(sending)}>
-        <NewDubForm onStart={begin} />
+        <NewDubForm key={formKey} onStart={begin} />
       </div>
-    </main>
+      <Reveals />
+    </WorkPage>
   );
 }

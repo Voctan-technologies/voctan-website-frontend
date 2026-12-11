@@ -86,7 +86,9 @@ export function applyEvent(job: Job, e: JobEvent): Job {
       return {
         ...job,
         languages: job.languages.map((l) =>
-          l.lang === e.lang ? { ...l, status: e.status, hasOutput: l.hasOutput || e.status === "done" } : l,
+          // hasOutput stays as the server last said: a language reports "done" while the dub is still
+          // running, but its files are only listed (GET /outputs) once the whole dub has finished
+          l.lang === e.lang ? { ...l, status: e.status } : l,
         ),
       };
     case "warning":

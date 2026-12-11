@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowLeft,
   AudioLines,
   Captions,
   Check,
@@ -9,13 +8,10 @@ import {
   Film,
   LoaderCircle,
   Play,
-  Plus,
   Trash2,
   TriangleAlert,
   X,
 } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
@@ -26,16 +22,15 @@ import {
   getOutputs,
   getSource,
   type Job,
-  type LanguageStatus,
   type Output,
   type StageStatus,
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { applyEvent, isLive, JOB_STAGES, JOB_TITLE, LANGUAGE_STAGES, LANGUAGE_TEXT, languageOf } from "@/lib/dub";
-import { dubHref, jobsHref } from "@/lib/site";
 import { DubPlayer, PlayerAction, type PlayerChoice } from "./DubPlayer";
 import { fmtBytes, fmtTime } from "./format";
 import { useSession } from "./Session";
+import { LANGUAGE_TONE, Status } from "./Status";
 
 /** Signed links last 15 minutes; fetch new ones a little before that. */
 const LINK_LIFE_MS = 12 * 60 * 1000;
@@ -45,7 +40,7 @@ const stamp = () => Date.now();
 function StageIcon({ status }: { status?: StageStatus }) {
   if (status === "done")
     return (
-      <span className="grid size-6 place-items-center rounded-full bg-charcoal text-white">
+      <span className="grid size-6 place-items-center rounded-full bg-violet-400 text-white">
         <Check strokeWidth={3} className="size-3.5" />
       </span>
     );
@@ -61,16 +56,8 @@ function StageIcon({ status }: { status?: StageStatus }) {
         <X className="size-3.5" />
       </span>
     );
-  return <span className="mx-[7px] block size-2.5 rounded-full border-2 border-ink/15" />;
+  return <span className="mx-[7px] block size-2.5 rounded-full border-[1.5px] border-faint/70" />;
 }
-
-const LANG_PILL: Record<LanguageStatus, string> = {
-  queued: "bg-white text-faint",
-  running: "bg-violet-100 text-violet-800",
-  done: "bg-charcoal text-white",
-  failed: "bg-rose-100 text-rose-700",
-  cancelled: "bg-white text-faint",
-};
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -86,12 +73,22 @@ function queueText(job: Job) {
 const MAX_MEDIA_RETRIES = 2;
 
 /**
- * One dub, live: one big player for the original and each finished language
- * (switched on the video itself), one download bar for whatever is playing,
- * where the dub is (queue, stages, progress) and each language's status.
+ * One dub, live, on its own page (/dub/jobs?id=…): one big player for the
+ * original and each finished language (switched on the video itself), one
+ * download bar for whatever is playing, each language's status, and where the
+ * dub is (queue, stages, progress).
  */
-export function JobView({ id }: { id: string }) {
-  const router = useRouter();
+export function JobView({
+  id,
+  onJob,
+  onDeleted,
+}: {
+  id: string;
+  /** Every change to the dub, for a caller that shows its state elsewhere. */
+  onJob?: (job: Job) => void;
+  /** After it is deleted: the page goes back to the list. */
+  onDeleted?: (id: string) => void;
+}) {
   const { languages, refresh } = useSession();
   const [job, setJob] = useState<Job | null>(null);
   const [missing, setMissing] = useState(false);
@@ -142,6 +139,11 @@ export function JobView({ id }: { id: string }) {
     };
   }, [id]);
 
+  // the list beside it follows along
+  useEffect(() => {
+    if (job) onJob?.(job);
+  }, [job, onJob]);
+
   // when a dub ends, the balance changes (failed languages get their credits back)
   const live = job ? isLive(job.status) : false;
   useEffect(() => {
@@ -163,8 +165,7 @@ export function JobView({ id }: { id: string }) {
       .catch(() => setMediaErrors((m) => ({ ...m, original: MAX_MEDIA_RETRIES + 1 })));
   }, [id, job, expired, source, sourceBroken]);
 
-  // links to the finished videos, fetched when a language is ready and again before they lapse
-  const ready = job?.languages.filter((l) => l.hasOutput).length ?? 0;
+  // links to the finished videos
   const loadOutputs = useCallback(
     () =>
       getOutputs(id).then((r) => {
@@ -174,9 +175,35 @@ export function JobView({ id }: { id: string }) {
       }),
     [id],
   );
+  // Fetched whenever a language the server says has files is missing from the links we hold,
+  // so a dub that has just finished plays at once. A few retries cover the moment between the
+  // dub finishing and its files being listed. Downloads and failed loads fetch fresh ones too.
+  const missingOutputs = expired
+    ? ""
+    : (job?.languages ?? [])
+        .filter((l) => l.hasOutput && !outputs?.items.some((o) => o.lang === l.lang))
+        .map((l) => l.lang)
+        .join(",");
   useEffect(() => {
-    if (ready && !expired) loadOutputs().catch(() => {});
-  }, [ready, expired, loadOutputs]);
+    if (!missingOutputs) return;
+    const want = missingOutputs.split(",");
+    let gone = false;
+    let timer = 0;
+    let tries = 0;
+    const attempt = () => {
+      const again = () => {
+        if (!gone && ++tries < 6) timer = window.setTimeout(attempt, 1500 * tries);
+      };
+      loadOutputs().then((next) => {
+        if (want.some((l) => !next.items.some((o) => o.lang === l))) again();
+      }, again);
+    };
+    attempt();
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, [missingOutputs, loadOutputs]);
 
   const choose = (next: string) => {
     setView(next);
@@ -232,7 +259,7 @@ export function JobView({ id }: { id: string }) {
     try {
       await deleteJob(id);
       void refresh();
-      router.replace(jobsHref);
+      onDeleted?.(id);
     } catch (e) {
       setBusy(false);
       setActionError(e instanceof ApiError ? e.message : "The dub could not be deleted. Try again.");
@@ -241,21 +268,15 @@ export function JobView({ id }: { id: string }) {
 
   if (missing)
     return (
-      <div className="mx-auto max-w-md py-20 text-center">
-        <h1 className="h-display text-h4 text-ink">Dub not found</h1>
-        <p className="mt-2 text-base text-muted">It may have been deleted, or it belongs to another account.</p>
-        <Link
-          href={jobsHref}
-          className="btn-charcoal mt-6 inline-flex h-11 items-center rounded-full px-5 text-ui font-medium"
-        >
-          See my dubs
-        </Link>
+      <div className="rounded-[28px] border border-dashed border-line bg-white px-6 py-16 text-center">
+        <h2 className="h-display text-h4 text-ink">Dub not found</h2>
+        <p className="mt-2 text-sm text-muted">It may have been deleted, or it belongs to another account.</p>
       </div>
     );
 
   if (!job)
     return (
-      <div role="status" className="flex items-center justify-center gap-2.5 py-32 text-sm text-muted">
+      <div role="status" className="flex items-center justify-center gap-2.5 py-24 text-sm text-muted">
         <LoaderCircle aria-hidden className="size-4 animate-spin" />
         Loading the dub
       </div>
@@ -288,7 +309,13 @@ export function JobView({ id }: { id: string }) {
           .filter((l) => l.status !== "failed" && l.status !== "cancelled")
           .map((l) => {
             const m = languageOf(l.lang, languages.languages);
-            return { id: l.lang, label: m.native, lang: m.code, ready: l.hasOutput, working: l.status === "running" };
+            return {
+              id: l.lang,
+              label: m.native,
+              lang: m.code,
+              ready: l.hasOutput,
+              working: l.status === "running" || (l.status === "done" && !l.hasOutput),
+            };
           }),
       ];
   const placeholder = expired ? (
@@ -310,264 +337,118 @@ export function JobView({ id }: { id: string }) {
     job.languages.length === 1 ? "language" : "languages"
   }, ${job.creditsCharged.toLocaleString("en-IN")} credits`;
 
-  /* like New dub: the header on the page, then cards (downloads, progress)
-     under the player, and the languages in a card beside it */
+  /* the dub's own page: what the dub is, the player and its downloads,
+     the languages, then the progress and what can be done with it */
   return (
-    <div>
-      <Link
-        href={jobsHref}
-        className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-ink"
-      >
-        <ArrowLeft aria-hidden className="size-4" />
-        My dubs
-      </Link>
-
-      <header className="mt-5 mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex items-center gap-3">
-            <h1 id="job-title" className="h-display text-h3 text-ink">
-              {cancelling && live ? "Stopping" : JOB_TITLE[job.status]}
-            </h1>
-            {live ? (
-              <span className="relative flex size-2.5">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-violet-400 opacity-60" />
-                <span className="relative inline-flex size-2.5 rounded-full bg-violet-500" />
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-2 max-w-2xl truncate text-base leading-relaxed text-muted">{job.title}</p>
-          <p className="mt-1 font-mono text-caption text-faint">{meta}</p>
-          {queueText(job) ? <p className="mt-2 text-sm text-ink-soft">{queueText(job)}</p> : null}
+    <article aria-labelledby="job-title" className="min-w-0">
+      <header className="mb-6">
+        <div className="flex items-center gap-3.5">
+          <h2 id="job-title" className="h-display text-h2 text-ink">
+            {cancelling && live ? "Stopping" : JOB_TITLE[job.status]}
+          </h2>
+          {live ? (
+            <span aria-hidden className="relative flex size-2.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-violet-400 opacity-50" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-violet-400" />
+            </span>
+          ) : null}
         </div>
-        {finished ? (
-          <Link
-            href={dubHref}
-            className="btn-charcoal hidden h-11 flex-none items-center gap-2 rounded-full px-5 text-ui font-medium sm:inline-flex"
-          >
-            <Plus aria-hidden className="size-4" />
-            Start another dub
-          </Link>
-        ) : null}
+        <p className="mt-3 truncate text-title text-ink-soft">{job.title}</p>
+        <p className="mt-1 font-mono text-caption text-faint">{meta}</p>
+        {queueText(job) ? <p className="mt-3 text-sm text-violet-700">{queueText(job)}</p> : null}
       </header>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <section aria-labelledby="job-title" className="min-w-0">
-          <div ref={player} className="scroll-mt-6">
-            <DubPlayer
-              choices={choices}
-              value={shown}
-              onChange={choose}
-              src={src}
-              placeholder={placeholder}
-              onMediaError={mediaFailed}
-              actions={
-                shownMeta ? (
-                  <>
-                    <PlayerAction
-                      label={`Download the ${shownMeta.name} video`}
-                      onClick={() => download(shown, "mp4Url")}
-                    >
-                      <Download aria-hidden className="size-4" />
-                    </PlayerAction>
-                    <PlayerAction
-                      label={`Download the ${shownMeta.name} subtitles`}
-                      onClick={() => download(shown, "srtUrl")}
-                    >
-                      <Captions aria-hidden className="size-4" />
-                    </PlayerAction>
-                  </>
-                ) : null
-              }
-            />
-          </div>
+      <div>
+        <div ref={player} className="scroll-mt-6">
+          <DubPlayer
+            choices={choices}
+            value={shown}
+            onChange={choose}
+            src={src}
+            placeholder={placeholder}
+            onMediaError={mediaFailed}
+            actions={
+              shownMeta ? (
+                <>
+                  <PlayerAction
+                    label={`Download the ${shownMeta.name} video`}
+                    onClick={() => download(shown, "mp4Url")}
+                  >
+                    <Download aria-hidden className="size-4" />
+                  </PlayerAction>
+                  <PlayerAction
+                    label={`Download the ${shownMeta.name} subtitles`}
+                    onClick={() => download(shown, "srtUrl")}
+                  >
+                    <Captions aria-hidden className="size-4" />
+                  </PlayerAction>
+                </>
+              ) : null
+            }
+          />
+        </div>
 
-          {playable.length ? (
-            /* the same downloads, spelled out, for whatever is in the player */
-            <div className="mt-4 flex flex-col gap-3 rounded-[20px] border border-ink/[0.07] bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="charcoal grid size-11 flex-none place-items-center rounded-2xl">
-                  {shownMeta ? <AudioLines aria-hidden className="size-5" /> : <Film aria-hidden className="size-5" />}
-                </span>
-                <div className="min-w-0">
-                  {shownMeta ? (
-                    <p className="truncate text-ui text-ink">
-                      <span lang={shownMeta.code} className="font-semibold">
-                        {shownMeta.native}
-                      </span>
-                      {shownMeta.name !== shownMeta.native ? (
-                        <span className="text-muted"> {shownMeta.name}</span>
-                      ) : null}
-                    </p>
-                  ) : (
-                    <p className="text-ui font-semibold text-ink">Original upload</p>
-                  )}
-                  <p className="mt-0.5 text-caption text-muted">
-                    {shownMeta
-                      ? `Dubbed video${shownOut ? `, ${fmtBytes(shownOut.sizeBytes)}` : ""}, with subtitles`
-                      : "Pick a language on the video to download its dub."}
+        {playable.length ? (
+          /* the same downloads, spelled out, for whatever is in the player */
+          <div className="mt-4 flex flex-col gap-3 rounded-[24px] border border-line bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:pr-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid size-11 flex-none place-items-center rounded-2xl bg-violet-100 text-violet-700">
+                {shownMeta ? <AudioLines aria-hidden className="size-5" /> : <Film aria-hidden className="size-5" />}
+              </span>
+              <div className="min-w-0">
+                {shownMeta ? (
+                  <p className="truncate text-ui text-ink">
+                    <span lang={shownMeta.code} className="font-semibold">
+                      {shownMeta.native}
+                    </span>
+                    {shownMeta.name !== shownMeta.native ? <span className="text-muted"> {shownMeta.name}</span> : null}
                   </p>
-                </div>
-              </div>
-              <div className="flex flex-none gap-2">
-                <button
-                  type="button"
-                  disabled={!shownMeta}
-                  onClick={() => download(shown, "mp4Url")}
-                  className="btn-charcoal inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap disabled:pointer-events-none disabled:opacity-40 sm:flex-none"
-                >
-                  <Download aria-hidden className="size-4" />
-                  Download video
-                </button>
-                <button
-                  type="button"
-                  disabled={!shownMeta}
-                  onClick={() => download(shown, "srtUrl")}
-                  className="inline-flex h-10 flex-none items-center justify-center gap-2 rounded-full bg-white px-4 text-sm font-medium whitespace-nowrap text-ink ring-1 ring-ink/10 transition-colors hover:bg-ink/[0.03] disabled:pointer-events-none disabled:opacity-40"
-                >
-                  <Captions aria-hidden className="size-4" />
-                  Subtitles
-                </button>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="mt-6 rounded-[24px] border border-ink/[0.07] bg-white p-5 sm:p-6">
-            {!expired ? (
-              <div>
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lead font-semibold tracking-[-0.01em] text-ink">
-                    {job.activeTask === "rerender" && live ? "Voicing your changes" : "Progress"}
-                  </h2>
-                  <span className="font-mono text-ui text-ink tabular-nums">{pct}%</span>
-                </div>
-                <div
-                  role="progressbar"
-                  aria-valuenow={pct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Dub progress"
-                  className="mt-3 h-2 overflow-hidden rounded-full bg-sunken"
-                >
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out-soft)]",
-                      job.status === "failed" ? "bg-rose-300" : "bg-[linear-gradient(90deg,#757ac4,#a3a9e5)]",
-                    )}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-
-                {/* read top to bottom, then the second column */}
-                <ol className={cn("mt-5 grid gap-x-8", stages.length > 5 && "sm:grid-flow-col sm:grid-rows-5")}>
-                  {stages.map((s) => {
-                    const st = stageOf(s.key);
-                    return (
-                      <li key={s.key} className="flex items-center gap-3 border-b border-ink/[0.06] py-2.5">
-                        <StageIcon status={st} />
-                        <span className={cn("text-sm", st ? "text-ink" : "text-faint")}>{s.label}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            ) : null}
-
-            {job.error && (job.status === "failed" || job.status === "partial") ? (
-              <p role="alert" className="mt-5 flex items-start gap-2 text-sm text-rose-700 first:mt-0">
-                <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
-                {job.error}
-              </p>
-            ) : null}
-            {job.status === "partial" || (job.status === "failed" && failedLangs) ? (
-              <p className="mt-2 text-sm text-muted">
-                Credits for the languages that did not finish have gone back to your balance.
-              </p>
-            ) : null}
-            {job.status === "expired" ? (
-              <p className="mt-5 text-sm leading-relaxed text-muted first:mt-0">
-                Uploads and dubs are deleted 24 hours after they are made. Start a new dub to make this one again.
-              </p>
-            ) : null}
-            {job.warnings.length ? (
-              <ul className="mt-5 space-y-1.5 first:mt-0">
-                {job.warnings.map((w, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-amber-800">
-                    <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
-                    {w}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
-            <div className="mt-5 border-t border-ink/[0.07] pt-4">
-              <div className="-ml-4 flex flex-wrap items-center gap-2">
-                {live ? (
-                  <button
-                    type="button"
-                    onClick={cancel}
-                    disabled={cancelling}
-                    className="ml-4 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-ink-soft ring-1 ring-ink/12 transition-colors hover:bg-ink/[0.04] hover:text-ink disabled:opacity-55"
-                  >
-                    {cancelling ? (
-                      <LoaderCircle aria-hidden className="size-4 animate-spin" />
-                    ) : (
-                      <X aria-hidden className="size-4" />
-                    )}
-                    {cancelling ? "Stopping" : "Cancel dub"}
-                  </button>
-                ) : null}
-                {confirmDelete ? (
-                  <span className="ml-4 inline-flex flex-wrap items-center gap-2">
-                    <span className="text-sm text-ink-soft">Delete this dub and its files?</span>
-                    <button
-                      type="button"
-                      onClick={remove}
-                      disabled={busy}
-                      className="inline-flex h-10 items-center gap-2 rounded-full bg-rose-600 px-4 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-60"
-                    >
-                      {busy ? (
-                        <LoaderCircle aria-hidden className="size-4 animate-spin" />
-                      ) : (
-                        <Trash2 aria-hidden className="size-4" />
-                      )}
-                      Delete
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium text-ink-soft hover:text-ink"
-                    >
-                      Keep it
-                    </button>
-                  </span>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(true)}
-                    className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-ink-soft transition-colors hover:bg-rose-50 hover:text-rose-700"
-                  >
-                    <Trash2 aria-hidden className="size-4" />
-                    Delete dub
-                  </button>
+                  <p className="text-ui font-semibold text-ink">Original upload</p>
                 )}
+                <p className="mt-0.5 text-caption text-muted">
+                  {shownMeta
+                    ? `Dubbed video${shownOut ? `, ${fmtBytes(shownOut.sizeBytes)}` : ""}, with subtitles`
+                    : "Pick a language on the video to download its dub."}
+                </p>
               </div>
             </div>
-            {actionError ? (
-              <p role="alert" className="mt-3 text-sm text-rose-600">
-                {actionError}
-              </p>
+            <div className="flex flex-none gap-2">
+              <button
+                type="button"
+                disabled={!shownMeta}
+                onClick={() => download(shown, "mp4Url")}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-charcoal px-4 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-charcoal-up disabled:pointer-events-none disabled:bg-space disabled:text-faint sm:flex-none"
+              >
+                <Download aria-hidden className="size-4" />
+                Download video
+              </button>
+              <button
+                type="button"
+                disabled={!shownMeta}
+                onClick={() => download(shown, "srtUrl")}
+                className="inline-flex h-10 flex-none items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium whitespace-nowrap text-ink transition-colors hover:border-ink/25 disabled:pointer-events-none disabled:opacity-40"
+              >
+                <Captions aria-hidden className="size-4" />
+                Subtitles
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        <section
+          aria-labelledby="langs-title"
+          className="mt-5 rounded-[28px] border border-line bg-white p-5 shadow-[0_1px_2px_rgb(31_30_38/0.04)] sm:p-7"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h3 id="langs-title" className="h-display text-h4 text-ink">
+              Languages
+            </h3>
+            {!expired && finished ? (
+              <p className="text-caption text-faint">Files are kept until {when(job.expiresAt)}, then deleted.</p>
             ) : null}
           </div>
-        </section>
-
-        <aside
-          aria-labelledby="langs-title"
-          className="rounded-[24px] border border-ink/[0.07] bg-white p-5 shadow-[0_30px_70px_-48px_rgb(40_40_80/0.55)] sm:p-6 xl:sticky xl:top-8"
-        >
-          <h2 id="langs-title" className="h-display text-title text-ink">
-            Languages
-          </h2>
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
             {job.languages.map((l) => {
               const meta = languageOf(l.lang, languages.languages);
               const canUse = l.hasOutput && !expired;
@@ -579,11 +460,16 @@ export function JobView({ id }: { id: string }) {
                       {meta.native}
                     </span>
                     {meta.name !== meta.native ? <span className="text-caption text-faint">{meta.name}</span> : null}
-                    <span
-                      className={cn("ml-auto rounded-full px-2.5 py-1 text-caption font-medium", LANG_PILL[l.status])}
-                    >
-                      {LANGUAGE_TEXT[l.status]}
-                    </span>
+                    {/* done, but its files come with the rest of the dub: playable once it ends */}
+                    {l.status === "done" && !l.hasOutput && !expired ? (
+                      <Status tone="working" className="ml-auto">
+                        Finishing
+                      </Status>
+                    ) : (
+                      <Status tone={LANGUAGE_TONE[l.status]} className="ml-auto">
+                        {LANGUAGE_TEXT[l.status]}
+                      </Status>
+                    )}
                   </span>
                   {l.error ? (
                     <span className="mt-2 block text-caption leading-snug text-rose-700">{l.error}</span>
@@ -597,13 +483,13 @@ export function JobView({ id }: { id: string }) {
                       type="button"
                       aria-pressed={on}
                       onClick={() => choose(l.lang)}
-                      className="block w-full rounded-2xl bg-sunken p-3.5 text-left ring-1 ring-transparent transition-[background-color,box-shadow] hover:bg-ink/[0.05] aria-pressed:bg-violet-50 aria-pressed:ring-violet-200"
+                      className="group block w-full rounded-[20px] border border-line bg-white p-4 text-left transition-colors hover:border-violet-300 aria-pressed:border-violet-400 aria-pressed:bg-violet-100"
                     >
                       {head}
                       <span
                         className={cn(
                           "mt-1.5 flex items-center gap-1.5 text-caption font-medium",
-                          on ? "text-violet-700" : "text-muted",
+                          on ? "text-violet-700" : "text-muted group-hover:text-ink",
                         )}
                       >
                         {on ? <AudioLines aria-hidden className="size-3.5" /> : <Play aria-hidden className="size-3" />}
@@ -611,30 +497,145 @@ export function JobView({ id }: { id: string }) {
                       </span>
                     </button>
                   ) : (
-                    <div className="rounded-2xl bg-sunken p-3.5">{head}</div>
+                    <div className="rounded-[20px] border border-line bg-page p-4">{head}</div>
                   )}
                 </li>
               );
             })}
           </ul>
+        </section>
 
-          {!expired && finished ? (
-            <p className="mt-4 text-caption leading-relaxed text-faint">
-              Files are kept until {when(job.expiresAt)}, then deleted.
+        <div className="mt-5 rounded-[28px] border border-line bg-white p-5 shadow-[0_1px_2px_rgb(31_30_38/0.04)] sm:p-7">
+          {!expired ? (
+            <div>
+              <div className="flex items-center justify-between">
+                <h3 className="h-display text-h4 text-ink">
+                  {job.activeTask === "rerender" && live ? "Voicing your changes" : "Progress"}
+                </h3>
+                <span className="font-mono text-title text-ink tabular-nums">{pct}%</span>
+              </div>
+              <div
+                role="progressbar"
+                aria-valuenow={pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Dub progress"
+                className="mt-4 h-2 overflow-hidden rounded-full bg-violet-100"
+              >
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out-soft)]",
+                    job.status === "failed" ? "bg-rose-300" : "bg-violet-400",
+                  )}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+
+              {/* read top to bottom, then the second column */}
+              <ol className={cn("mt-6 grid gap-x-10", stages.length > 5 && "sm:grid-flow-col sm:grid-rows-5")}>
+                {stages.map((s) => {
+                  const st = stageOf(s.key);
+                  return (
+                    <li
+                      key={s.key}
+                      className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0 sm:[&:nth-child(5)]:border-b-0"
+                    >
+                      <StageIcon status={st} />
+                      <span className={cn("text-sm", st ? "text-ink" : "text-faint")}>{s.label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ) : null}
+
+          {job.error && (job.status === "failed" || job.status === "partial") ? (
+            <p role="alert" className="mt-5 flex items-start gap-2 text-sm text-rose-700 first:mt-0">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
+              {job.error}
             </p>
           ) : null}
-          {finished ? (
-            /* on phones it sits here, after the dub, instead of above the video */
-            <Link
-              href={dubHref}
-              className="btn-charcoal mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-ui font-medium sm:hidden"
-            >
-              <Plus aria-hidden className="size-4" />
-              Start another dub
-            </Link>
+          {job.status === "partial" || (job.status === "failed" && failedLangs) ? (
+            <p className="mt-2 text-sm text-muted">
+              Credits for the languages that did not finish have gone back to your balance.
+            </p>
           ) : null}
-        </aside>
+          {job.status === "expired" ? (
+            <p className="mt-5 text-sm leading-relaxed text-muted first:mt-0">
+              Uploads and dubs are deleted 24 hours after they are made. Start a new dub to make this one again.
+            </p>
+          ) : null}
+          {job.warnings.length ? (
+            <ul className="mt-5 space-y-1.5 first:mt-0">
+              {job.warnings.map((w, i) => (
+                <li key={i} className="flex items-start gap-2 text-sm text-amber-800">
+                  <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
+                  {w}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <div className="mt-6 border-t border-line pt-5">
+            <div className="-ml-4 flex flex-wrap items-center gap-2">
+              {live ? (
+                <button
+                  type="button"
+                  onClick={cancel}
+                  disabled={cancelling}
+                  className="ml-4 inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-ink-soft transition-colors hover:border-ink/25 hover:text-ink disabled:opacity-55"
+                >
+                  {cancelling ? (
+                    <LoaderCircle aria-hidden className="size-4 animate-spin" />
+                  ) : (
+                    <X aria-hidden className="size-4" />
+                  )}
+                  {cancelling ? "Stopping" : "Cancel dub"}
+                </button>
+              ) : null}
+              {confirmDelete ? (
+                <span className="ml-4 inline-flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-ink-soft">Delete this dub and its files?</span>
+                  <button
+                    type="button"
+                    onClick={remove}
+                    disabled={busy}
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-rose-600 px-4 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-60"
+                  >
+                    {busy ? (
+                      <LoaderCircle aria-hidden className="size-4 animate-spin" />
+                    ) : (
+                      <Trash2 aria-hidden className="size-4" />
+                    )}
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium text-ink-soft hover:text-ink"
+                  >
+                    Keep it
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-ink-soft transition-colors hover:bg-rose-50 hover:text-rose-700"
+                >
+                  <Trash2 aria-hidden className="size-4" />
+                  Delete dub
+                </button>
+              )}
+            </div>
+          </div>
+          {actionError ? (
+            <p role="alert" className="mt-3 text-sm text-rose-600">
+              {actionError}
+            </p>
+          ) : null}
+        </div>
       </div>
-    </div>
+    </article>
   );
 }

@@ -180,6 +180,8 @@ function liveJob(): Job {
   const done = run >= 1;
   const status = (from: number, to: number): LanguageStatus =>
     run >= to ? "done" : run >= from ? "running" : "queued";
+  // like the API: a language reports done mid-run, but its files are listed only once the whole dub has finished
+  const files = { hasOutput: done, renderedAt: done ? new Date(NOW + LIVE_MS).toISOString() : null };
   return job({
     id: LIVE_ID,
     title: "Class 9 science: how plants make food",
@@ -190,7 +192,7 @@ function liveJob(): Job {
     progress: run,
     queuePosition: queued ? 1 : null,
     durationS: 96,
-    languages: [lang("en-IN", status(0.45, 0.75)), lang("ta-IN", status(0.45, 1))],
+    languages: [lang("en-IN", status(0.45, 0.75), files), lang("ta-IN", status(0.45, 0.93), files)],
     createdAt: new Date(NOW).toISOString(),
     startedAt: queued ? null : new Date(NOW + LIVE_MS * QUEUED).toISOString(),
     finishedAt: done ? new Date(NOW + LIVE_MS).toISOString() : null,
@@ -367,13 +369,29 @@ export async function previewApi<T>(path: string, method: string): Promise<T> {
   return structuredClone(answer(method, path)) as T;
 }
 
-/** The progress stream: a fresh snapshot every moment while the dub runs, then the end. */
+/**
+ * The progress stream, as the API sends it: a snapshot first, then one event per change
+ * (started, stage, progress, language), and at the end the final status and "end".
+ */
 export function previewFollow(id: string, onEvent: (e: JobEvent) => void, onDrop: () => void): () => void {
   let timer = 0;
+  let last: Job | null = null;
   const tick = () => {
     const j = allJobs().find((x) => x.id === id);
     if (!j) return onDrop();
-    onEvent({ type: "snapshot", job: structuredClone(j) });
+    if (!last) onEvent({ type: "snapshot", job: structuredClone(j) });
+    else {
+      const was = last;
+      if (was.status === "queued" && j.status !== "queued") onEvent({ type: "started", attempt: 1 });
+      for (const [stage, status] of Object.entries(j.stages))
+        if (was.stages[stage] !== status) onEvent({ type: "stage", stage, status });
+      if (j.progress !== was.progress && isLive(j)) onEvent({ type: "progress", progress: j.progress });
+      j.languages.forEach((l, i) => {
+        if (was.languages[i]?.status !== l.status) onEvent({ type: "language", lang: l.lang, status: l.status });
+      });
+      if (!isLive(j)) onEvent({ type: "status", status: j.status, error: j.error });
+    }
+    last = j;
     if (isLive(j)) timer = window.setTimeout(tick, 1200);
     else onEvent({ type: "end" });
   };

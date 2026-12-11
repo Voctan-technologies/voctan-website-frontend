@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppShell } from "@/components/dub/AppShell";
 import { JobsPage } from "@/components/dub/JobsPage";
+import { WorkPage } from "@/components/dub/WorkPage";
 
 export const metadata: Metadata = {
   title: "My dubs",
@@ -9,15 +10,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/* The list of dubs; with ?id= it opens one of them, live. */
+/* The list of dubs; with ?id= it opens one of them, live, on its own page. */
 export default function DubJobsPage() {
   return (
     <AppShell>
-      <main className="mx-auto max-w-[1200px] px-4 pt-8 pb-24 sm:px-8 lg:px-10 lg:pt-10">
+      <WorkPage>
         <Suspense>
           <JobsPage />
         </Suspense>
-      </main>
+      </WorkPage>
     </AppShell>
   );
 }

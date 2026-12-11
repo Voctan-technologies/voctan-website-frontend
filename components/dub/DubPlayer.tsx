@@ -87,7 +87,7 @@ export function DubPlayer({
   return (
     <div
       className={cn(
-        "group relative w-full overflow-hidden rounded-[20px] bg-charcoal",
+        "group relative w-full overflow-hidden rounded-[24px] bg-charcoal",
         /* tall videos get a tall frame, short enough to keep the download bar in view */
         portrait ? "aspect-[3/4] max-h-[clamp(360px,calc(100dvh-300px),640px)]" : "aspect-video",
       )}
