@@ -50,7 +50,7 @@ const VOICES: { id: VoiceChoice; label: string; text: string; icon: typeof UserR
   {
     id: "fromVideo",
     label: "Voice from this video",
-    text: "We copy the speaker’s voice, so the dub sounds like them.",
+    text: "We copy each speaker’s voice, so the dub sounds like them.",
     icon: UserRound,
     ready: true,
   },
