@@ -562,7 +562,7 @@ export function JobView({
           ) : null}
           {job.status === "expired" ? (
             <p className="mt-5 text-sm leading-relaxed text-muted first:mt-0">
-              Uploads and dubs are deleted 24 hours after they are made. Start a new dub to make this one again.
+              Uploads and dubs are deleted 30 days after they are made. Start a new dub to make this one again.
             </p>
           ) : null}
           {job.warnings.length ? (

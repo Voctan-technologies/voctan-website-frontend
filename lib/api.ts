@@ -238,7 +238,7 @@ export type AdminJob = Job & {
   /** The worker's estimate of AI service spend, for example { gemini: { usd }, el_credits }. */
   cost: Record<string, unknown>;
   attempts: number;
-  /** Deleted by the owner, or cleaned up after 24 hours. */
+  /** Deleted by the owner, or cleaned up after 30 days. */
   deleted: boolean;
 };
 

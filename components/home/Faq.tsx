@@ -17,7 +17,7 @@ const FAQS = [
   },
   {
     q: "What happens to my uploaded videos and audio?",
-    a: "Uploaded files and generated dubs are deleted after 24 hours unless you choose to save them, in accordance with our data-retention policy.",
+    a: "Uploaded files and generated dubs are deleted after 30 days unless you choose to save them, in accordance with our data-retention policy.",
   },
   {
     q: "Can I delete my saved voice profile?",

@@ -114,7 +114,7 @@ const job = (j: Partial<Job> & Pick<Job, "id" | "title" | "languages">): Job => 
   createdAt: ago(30),
   startedAt: ago(29),
   finishedAt: ago(25),
-  expiresAt: ahead(20),
+  expiresAt: ahead(719),
   ...j,
 });
 
@@ -157,8 +157,8 @@ const FIXED: Job[] = [
     status: "expired",
     durationS: 22,
     languages: [lang("hi-IN", "done", { hasOutput: false }), lang("mr-IN", "done", { hasOutput: false })],
-    createdAt: ago(60 * 30),
-    expiresAt: ago(60 * 6),
+    createdAt: ago(60 * 24 * 31),
+    expiresAt: ago(60 * 24),
   }),
 ];
 
@@ -196,7 +196,7 @@ function liveJob(): Job {
     createdAt: new Date(NOW).toISOString(),
     startedAt: queued ? null : new Date(NOW + LIVE_MS * QUEUED).toISOString(),
     finishedAt: done ? new Date(NOW + LIVE_MS).toISOString() : null,
-    expiresAt: ahead(24),
+    expiresAt: ahead(720),
   });
 }
 
@@ -222,7 +222,7 @@ function allJobs(): Job[] {
 const me = (): Me => ({
   user: USER,
   credits: { balance: 1240, unit: "second" },
-  limits: { ...LANGS.limits, maxActiveJobs: 2, activeJobs: allJobs().filter(isLive).length, retentionHours: 24 },
+  limits: { ...LANGS.limits, maxActiveJobs: 2, activeJobs: allJobs().filter(isLive).length, retentionHours: 720 },
 });
 
 const outputsOf = (j: Job): Output[] =>

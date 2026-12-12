@@ -33,10 +33,11 @@ function when(iso: string) {
   return `${date}, ${time}`;
 }
 
-/** How long until the files are deleted: "20 h" or "35 min"; null once they are gone. */
+/** How long until the files are deleted: "29 days", "20 h" or "35 min"; null once they are gone. */
 function left(iso: string) {
   const ms = Date.parse(iso) - Date.now();
   if (!(ms > 0)) return null;
+  if (ms >= 48 * 3_600_000) return `${Math.floor(ms / 86_400_000)} days`;
   return ms >= 3_600_000 ? `${Math.floor(ms / 3_600_000)} h` : `${Math.max(1, Math.ceil(ms / 60_000))} min`;
 }
 
@@ -100,7 +101,7 @@ function noteOf(job: Job): { icon?: ReactNode; text: string; tone?: string } | n
     case "failed":
       return job.error ? { text: job.error, tone: "text-rose-700" } : null;
     case "expired":
-      return { text: "Files deleted after 24 hours" };
+      return { text: "Files deleted after 30 days" };
     default:
       return null;
   }
@@ -205,7 +206,7 @@ export function JobList() {
         <div>
           <Title as="h1" lines={["My dubs."]} reveal={false} className="drop-in text-hero text-ink" />
           <p className="drop-in mt-5 max-w-[520px] text-intro text-pretty text-ink-soft [animation-delay:80ms]">
-            Every dub you have made. Videos and subtitles are kept for 24 hours, then deleted.
+            Every dub you have made. Videos and subtitles are kept for 30 days, then deleted.
           </p>
         </div>
         <NewDubLink className="self-start lg:self-auto" />

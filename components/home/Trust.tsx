@@ -29,7 +29,7 @@ const RULES = [
     icon: Timer,
     title: "Your Data, Your Control",
     text: "Uploaded content and generated dubs follow our stated data-retention policy. Saved voice profiles remain under your control.",
-    ring: { label: "24 h", sub: "then deleted" },
+    ring: { label: "30 days", sub: "then deleted" },
   },
 ];
 

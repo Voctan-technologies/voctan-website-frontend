@@ -64,7 +64,7 @@ export function handover(
   if (credits !== null)
     lines.push(`Credits: ${num(credits)} (1 credit = 1 second of video in 1 language, so about ${minutes(credits)})`);
   lines.push(
-    `Videos up to ${minutes(limits.maxVideoSeconds)}. Finished dubs are deleted after ${limits.retentionHours} hours, so download them.`,
+    `Videos up to ${minutes(limits.maxVideoSeconds)}. Finished dubs are deleted after ${Math.round(limits.retentionHours / 24)} days, so download them.`,
   );
   return { email, text: lines.join("\n") };
 }

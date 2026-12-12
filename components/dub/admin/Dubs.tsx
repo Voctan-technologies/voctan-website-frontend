@@ -674,7 +674,7 @@ function Retry({ j, onRetried }: { j: AdminJob; onRetried: (id: string, langs: s
         code === "INSUFFICIENT_CREDITS"
           ? `${errorText(e, "")} Give them credits on the Accounts tab, then retry.`
           : code === "JOB_EXPIRED"
-            ? "The upload was already deleted (files are kept for 24 hours), so this dub cannot run again. Ask them to upload the video again."
+            ? "The upload was already deleted (files are kept for 30 days), so this dub cannot run again. Ask them to upload the video again."
             : errorText(e, "The dub could not be retried."),
       );
       setBusy(false);
