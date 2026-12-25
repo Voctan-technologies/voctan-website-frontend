@@ -621,6 +621,7 @@ dialog.cookie-dialog::backdrop {
    no edge shows where the section ends. */
 .journey-terraces {
   --s: min(96vw, 62vh);
+  --step: 0.2;
   overflow: hidden;
   mask-image: linear-gradient(to bottom, #000 calc(100% - 160px), transparent);
 }
@@ -641,9 +642,10 @@ dialog.cookie-dialog::backdrop {
   }
 }
 
-/* square levels stepping in by the same amount both ways, like the closing card */
+/* square levels stepping in by the same amount both ways, like the closing card;
+   --step is how much smaller each level is than the largest */
 .terrace {
-  --t: calc(var(--s) * (1 - var(--i) / 10));
+  --t: calc(var(--s) * (1 - var(--i) * var(--step, 0.1)));
   position: absolute;
   top: 0;
   left: 0;
@@ -654,6 +656,17 @@ dialog.cookie-dialog::backdrop {
   box-shadow:
     14px 18px 34px -16px rgb(45 44 60 / 0.18),
     1px 1px 0 rgb(31 30 38 / 0.04);
+}
+
+/* four broad levels on the home statement, kept quiet so they stay background:
+   a faint white veil each, a long soft drop down and to the right, and a lit
+   edge along the curve */
+.journey-terraces .terrace {
+  background: rgb(255 255 255 / 0.3);
+  box-shadow:
+    20px 26px 52px -24px rgb(45 44 60 / 0.13),
+    inset -1px -1px 0 rgb(255 255 255 / 0.55),
+    1px 1px 0 rgb(31 30 38 / 0.03);
 }
 
 /* The same light levels, held still and smaller, in the top-right corner of a

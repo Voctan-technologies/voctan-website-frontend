@@ -2,6 +2,8 @@ export const site = {
   name: "Voctan",
   description: "Voctan dubs videos, classes and live streams into ten Indian languages, in the speaker's own voice.",
   email: "contact@voctan.com",
+  /** The one address the site lives at: voctan.com and voctan.in redirect here. Search engines are told only this one. */
+  url: "https://www.voctan.com",
   domains: ["voctan.com", "voctan.in"],
 };
 

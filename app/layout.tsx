@@ -21,7 +21,7 @@ const display = localFont({
 const title = "Voctan: Speak once. Be heard in every Indian language.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://voctan.com"),
+  metadataBase: new URL(site.url),
   title: { default: title, template: "%s | Voctan" },
   description: site.description,
   applicationName: site.name,

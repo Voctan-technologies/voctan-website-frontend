@@ -76,7 +76,8 @@ function ScriptBadges() {
   );
 }
 
-const TERRACES = 7;
+/* fewer, deeper levels: each steps in by a fifth of the largest (globals.css, .journey-terraces) */
+const TERRACES = 4;
 
 /**
  * The closing card's staircase (components/ui/Steps), in light: paper-white
@@ -236,8 +237,8 @@ export function Journey() {
       // the staircase settles in, largest level first, while the words light up
       tl.fromTo(
         terraces,
-        { autoAlpha: 0, x: -28, y: -28 },
-        { autoAlpha: 1, x: 0, y: 0, duration: 0.6, stagger: 0.24 },
+        { autoAlpha: 0, x: -40, y: -40 },
+        { autoAlpha: 1, x: 0, y: 0, duration: 0.7, stagger: 0.3 },
         0,
       );
       tl.fromTo(words, { opacity: 0.13 }, { opacity: 1, duration: 0.35, stagger: 0.1 }, 0);
