@@ -4,6 +4,7 @@ import { Hero } from "@/components/home/Hero";
 import { IndustriesTeaser } from "@/components/home/IndustriesTeaser";
 import { Journey } from "@/components/home/Journey";
 import { ProductsTeaser } from "@/components/home/ProductsTeaser";
+import { StudioDemo } from "@/components/home/StudioDemo";
 import { Trust } from "@/components/home/Trust";
 import { Reveals } from "@/components/motion/Reveals";
 import { VoiceRing } from "@/components/motion/VoiceRing";
@@ -34,6 +35,7 @@ export default function Home() {
 
       <main className="relative z-10">
         <Hero />
+        <StudioDemo />
         <Journey />
         <ProductsTeaser />
         <IndustriesTeaser />
