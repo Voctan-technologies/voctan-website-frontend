@@ -24,7 +24,7 @@ export function PageHero() {
     >
       <div className="mx-auto w-full max-w-page">
         <div className="max-w-[640px]">
-          <Title as="h1" lines={["One voice.", "Every room."]} className="text-hero text-ink" />
+          <Title as="h1" quiet={1} lines={["One voice.", "Every room."]} className="text-hero text-ink" />
           <p data-reveal className="mt-6 max-w-[520px] text-intro text-pretty text-ink-soft">
             How one recording of you becomes ten languages, the three products built on it, and the rooms it is made
             for: classrooms, arenas and studios.
@@ -35,7 +35,7 @@ export function PageHero() {
               <li key={item.n}>
                 <SiteLink
                   href={item.href}
-                  className="flex h-full items-center justify-between gap-3 rounded-2xl border border-white bg-white/70 px-4 py-3.5 text-base font-medium text-ink shadow-soft backdrop-blur-xl transition-colors hover:bg-white"
+                  className="flex h-full items-center justify-between gap-3 rounded-2xl border border-white bg-white/70 px-4 py-3.5 text-base font-medium text-ink shadow-[0_0_0_1px_rgb(31_30_38/0.06),0_1px_2px_rgb(23_22_28/0.04),0_10px_24px_-20px_rgb(40_40_70/0.22)] transition-colors hover:bg-white"
                 >
                   {item.label}
                   <span className="font-mono text-xs tracking-[0.18em] text-faint">{item.n}</span>
