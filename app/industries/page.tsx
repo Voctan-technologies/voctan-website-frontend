@@ -24,9 +24,10 @@ export const metadata: Metadata = {
 export default function IndustriesPage() {
   return (
     <>
-      <div aria-hidden className="top-wash pointer-events-none absolute inset-x-0 top-0 h-[110svh]" />
+      <div aria-hidden className="top-wash soft-wash pointer-events-none absolute inset-x-0 top-0 h-[110svh]" />
       <div aria-hidden className="frame-lines pointer-events-none absolute top-0 left-0 h-[100svh] w-[55%]" />
       <PageTone zone="how" />
+      <PageTone zone="features" />
 
       <main className="relative z-10">
         <PageHero />
