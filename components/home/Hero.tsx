@@ -89,7 +89,7 @@ function Wave({ live, className }: { live?: boolean; className: string }) {
 
 /** The card the home page's facts use: soft white, a hairline edge, a long low shadow. */
 const CARD =
-  "rounded-[20px] border border-ink/[0.07] bg-white/80 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_18px_36px_-28px_rgb(31_30_38/0.4)] backdrop-blur-sm";
+  "rounded-[20px] border border-ink/[0.07] bg-white/80 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_18px_36px_-28px_rgb(31_30_38/0.4)]";
 const LABEL = "font-mono text-[11px] leading-none tracking-[0.14em] uppercase";
 // the Indian scripts come from the system font, which has no medium: semibold evens them out with the sans
 const SCRIPT = "mt-5 text-h4 leading-none font-semibold";
@@ -126,11 +126,11 @@ function DubCards({ lang }: { lang: Lang }) {
           <p key={`n-${lang.code}`} className="word-in mt-2 text-sm text-white/55">
             {lang.name}
           </p>
-          <span
-            key={`r-${lang.code}`}
-            className="strip-run absolute inset-x-0 bottom-0 h-[3px]"
-            style={{ animationDuration: `${STEP_MS}ms` }}
-          />
+          {/* a comet runs once round the border for each language, keyed so it starts again */}
+          <span key={`r-${lang.code}`} className="border-run" style={{ animationDuration: `${STEP_MS}ms` }}>
+            <span className="border-run-glow" />
+            <span className="border-run-line" />
+          </span>
         </div>
 
         <span className="absolute top-1/2 left-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-[0_6px_16px_-8px_rgb(31_30_38/0.45)] ring-1 ring-ink/[0.08]">
@@ -258,6 +258,20 @@ export function Hero() {
         <div className="relative gutter">
           <div className="mx-auto flex w-full max-w-page items-end justify-between gap-10">
             <div ref={copy} className="max-w-[720px]">
+              {/* the news, small: Studio is open to the first users */}
+              <a
+                href="#studio"
+                className="gs-hide group mb-7 inline-flex h-8 items-center gap-2 rounded-full bg-white/70 pr-3 pl-1 text-sm text-ink-soft ring-1 ring-ink/10 transition-colors hover:bg-white"
+              >
+                <span className="charcoal rounded-full px-2 py-0.5 font-mono text-[10px] leading-none tracking-[0.12em] text-white uppercase">
+                  New
+                </span>
+                Voctan Studio is in private beta
+                <ArrowRight
+                  aria-hidden
+                  className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
+                />
+              </a>
               <h1 className="h-display text-hero text-ink">
                 <span className="block overflow-hidden pt-[0.04em] pb-[0.08em]">
                   <span data-line className="block">

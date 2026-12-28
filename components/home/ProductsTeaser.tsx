@@ -53,6 +53,7 @@ export function ProductsTeaser() {
       <div className="mx-auto grid max-w-page lg:grid-cols-[0.85fr_1.15fr]">
         <div className="lg:col-start-2">
           <SectionHead
+            quiet={1}
             layout="stack"
             lines={["One Platform.", "Three Ways to", "Reach Your Audience."]}
             lead="Pick the one that fits how you publish. All three use the same voice and the same ten languages."

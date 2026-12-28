@@ -32,10 +32,28 @@
   --color-violet-800: #393c69;
   --color-violet-900: #272841;
 
+  /* Midnight: the deep periwinkle-navy surface of the home statement. The
+     charcoal's blue sibling, for one dark moment that is the brand's own colour. */
+  --color-midnight-up: var(--color-violet-800);
+  --color-midnight: var(--color-violet-900);
+  --color-midnight-deep: var(--color-ink);
+
+  /* Its staircase: levels rising into the card's top-right corner, a tonal ramp
+     from just above the card to violet-400 at the top level (like the closing
+     card's charcoal steps). Each casts a tight contact shadow and a long drop
+     onto the level below, with a faint lit lip. */
+  --step-from: var(--color-violet-800);
+  --step-to: var(--color-violet-400);
+  --step-ramp: 25%; /* per level: the top (5th) level is pure --step-to */
+  --step-bevel: rgb(255 255 255 / 0.12);
+  --step-contact: rgb(31 30 38 / 0.4); /* ink */
+  --step-drop: rgb(31 30 38 / 0.65);
+
   --shadow-card: 0 30px 70px -42px rgb(40 40 70 / 0.35);
   --shadow-soft: 0 1px 2px rgb(23 22 28 / 0.05), 0 12px 30px -16px rgb(40 40 70 / 0.22);
 
   --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-tile: cubic-bezier(0.22, 1, 0.36, 1); /* tile hovers, 400-550ms */
 
   /* Type scale. Spacing and the reading sizes follow sarvam.ai (Dec 2026);
      the headline ladder steps by about 1.33 (a perfect fourth) on desktop,
@@ -614,32 +632,53 @@ dialog.cookie-dialog::backdrop {
   }
 }
 
-/* The same staircase in light, behind the home statement (Journey): paper-white
-   levels rising into the top-left corner of the screen. Each level is a thin
-   white veil, so they whiten towards the corner as they stack. Sized to the
-   screen and kept clear of the ring on wide screens; fades out at its foot so
-   no edge shows where the section ends. */
-.journey-terraces {
-  --s: min(96vw, 62vh);
-  --step: 0.2;
-  overflow: hidden;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 160px), transparent);
+/* The home statement's staircase (Journey): midnight-blue levels rising into
+   the card's top-right corner, each a step lighter on the ramp (--step-*). */
+.midnight {
+  background:
+    radial-gradient(60% 80% at 100% 0%, rgb(136 141 218 / 0.22), transparent 62%),
+    radial-gradient(50% 60% at 0% 100%, rgb(117 122 196 / 0.14), transparent 70%),
+    linear-gradient(160deg, var(--color-midnight-up) 0%, var(--color-midnight) 48%, var(--color-midnight-deep) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 50px 90px -50px rgb(31 30 38 / 0.7);
+  color: #fff;
+}
+
+.journey-steps {
+  --s: min(72vw, 340px);
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--s);
+  height: var(--s);
 }
 @media (min-width: 640px) {
-  .journey-terraces {
-    --s: min(70vw, 72vh);
+  .journey-steps {
+    --s: min(52vw, 440px);
   }
 }
 @media (min-width: 1024px) {
-  .journey-terraces {
-    --s: min(50vw, 82vh);
+  .journey-steps {
+    --s: min(42vw, 580px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  /* nothing holds still, so fade the top edge too */
-  .journey-terraces {
-    mask-image: linear-gradient(to bottom, transparent, #000 140px, #000 calc(100% - 160px), transparent);
-  }
+
+.journey-step {
+  --t: calc(var(--s) * (1 - var(--i) / 7));
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--t);
+  height: var(--t);
+  border-bottom-left-radius: calc(var(--t) * 0.6);
+  background:
+    radial-gradient(90% 90% at 100% 0%, rgb(255 255 255 / 0.07), transparent 60%),
+    color-mix(in oklab, var(--step-to) calc(var(--i) * var(--step-ramp)), var(--step-from));
+  box-shadow:
+    inset 1px -1px 0 var(--step-bevel),
+    -2px 3px 6px -2px var(--step-contact),
+    -16px 22px 40px -14px var(--step-drop);
 }
 
 /* square levels stepping in by the same amount both ways, like the closing card;
@@ -656,17 +695,6 @@ dialog.cookie-dialog::backdrop {
   box-shadow:
     14px 18px 34px -16px rgb(45 44 60 / 0.18),
     1px 1px 0 rgb(31 30 38 / 0.04);
-}
-
-/* four broad levels on the home statement, kept quiet so they stay background:
-   a faint white veil each, a long soft drop down and to the right, and a lit
-   edge along the curve */
-.journey-terraces .terrace {
-  background: rgb(255 255 255 / 0.3);
-  box-shadow:
-    20px 26px 52px -24px rgb(45 44 60 / 0.13),
-    inset -1px -1px 0 rgb(255 255 255 / 0.55),
-    1px 1px 0 rgb(31 30 38 / 0.03);
 }
 
 /* The same light levels, held still and smaller, in the top-right corner of a
@@ -694,30 +722,229 @@ dialog.cookie-dialog::backdrop {
     1px 1px 0 rgb(31 30 38 / 0.045);
 }
 
-/* the hero's spec strip: a violet run crosses its hairline while each language plays */
-.strip-run {
-  background: linear-gradient(
-    90deg,
-    rgb(163 169 229 / 0) 0%,
-    var(--color-violet-300) 60%,
-    var(--color-violet-500) 100%
-  );
-  transform-origin: left center;
-  animation: strip-run 2.8s linear both;
+/* The hero's "Heard in" card: a violet comet runs once round its border
+   while each language plays, with a soft glow hugging the inside edge.
+   The wrapper turns --run-angle; the ring and the glow both read it. */
+@property --run-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
 }
-
-@keyframes strip-run {
-  from {
-    transform: scaleX(0);
-  }
+.border-run {
+  --run: conic-gradient(
+    from var(--run-angle),
+    transparent 0deg 230deg,
+    rgb(163 169 229 / 0.35) 300deg,
+    var(--color-violet-300) 340deg,
+    #fff 356deg,
+    transparent 360deg
+  );
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: border-run 2.8s linear both;
+}
+.border-run-line,
+.border-run-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--run);
+  /* keep only a ring the width of the padding */
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.border-run-line {
+  padding: 1.5px;
+}
+/* a wider, softened copy of the ring: the glow (the card clips it to the inside) */
+.border-run-glow {
+  padding: 5px;
+  opacity: 0.55;
+  filter: blur(6px);
+}
+@keyframes border-run {
   to {
-    transform: scaleX(1);
+    --run-angle: 360deg;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .strip-run {
+  .border-run {
     display: none;
+  }
+}
+
+/* the words the home statement lands on: periwinkle catching the light */
+.shine {
+  background: linear-gradient(100deg, #fff 0%, var(--color-violet-200) 45%, var(--color-violet-300) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 16px rgb(136 141 218 / 0.35));
+}
+
+/* Industry photos: one grade for all three so they sit in the palette, a
+   little less saturated with a faint violet cast, dark at the foot and head
+   for the words on them. The photo eases in a touch on hover (mouse only). */
+.scene-photo {
+  filter: saturate(0.8) contrast(1.04);
+  transition: scale 700ms var(--ease-out-soft);
+}
+.scene-grade {
+  background:
+    linear-gradient(to top, rgb(31 30 38 / 0.82) 0%, rgb(31 30 38 / 0.3) 40%, transparent 62%),
+    linear-gradient(to bottom, rgb(31 30 38 / 0.4) 0%, transparent 28%),
+    rgb(57 60 105 / 0.14);
+}
+.scene-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  padding: 0.25rem 0.55rem;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .scene-photo {
+    scale: 1.04;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Studio demo (components/home/StudioDemo.tsx): the app in a window
+   over a quiet, grainy photo, a cursor walking through it.
+---------------------------------------------------------------- */
+.demo-backdrop {
+  filter: grayscale(0.9) contrast(0.9) brightness(1.08);
+  opacity: 0.55;
+}
+/* film grain, so the photo reads as a backdrop and not a subject */
+.demo-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+}
+.demo-in {
+  animation: demo-in 420ms var(--ease-out-soft) both;
+}
+@keyframes demo-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.demo-cursor {
+  z-index: 10;
+  pointer-events: none;
+  transition:
+    left 700ms cubic-bezier(0.65, 0, 0.35, 1),
+    top 700ms cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 300ms ease,
+    scale 150ms ease;
+}
+.demo-progress {
+  background: var(--color-ink);
+  transform-origin: left;
+  animation: demo-progress 3.6s linear both;
+}
+@keyframes demo-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- Trust: the settings panel whose switches are locked on ---------- */
+.trust {
+  --cream: #f3efe8;
+  --card: var(--color-paper);
+  --violet: #502f4c;
+  --accent: #70587c;
+  --lilac: #c3b2d8;
+  --line: var(--color-line);
+}
+.trust-row::before {
+  content: "";
+  position: absolute;
+  inset: 16px auto 16px -1px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 300ms;
+}
+.trust-row[data-open="true"]::before {
+  opacity: 1;
+}
+.trust-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 450ms var(--ease-tile);
+}
+.trust-row[data-open="true"] .trust-body {
+  grid-template-rows: 1fr;
+}
+/* the shackle drops 3px (6 units of the 12px icon) the first time its row opens */
+.trust-lock[data-closed="false"] .trust-shackle {
+  transform: translateY(-6px);
+}
+.trust-shackle {
+  transition: transform 200ms ease-in;
+}
+.trust-lock[data-closed="true"] {
+  animation: trust-lock 260ms 180ms ease-out;
+}
+@keyframes trust-lock {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.trust-label::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--lilac);
+  border-radius: inherit;
+  opacity: 0;
+}
+.trust-row[data-open="true"] .trust-label::after {
+  animation: trust-pulse 900ms 400ms ease-out;
+}
+@keyframes trust-pulse {
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08, 1.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trust-row::before,
+  .trust-body,
+  .trust-shackle {
+    transition: none;
+  }
+  .trust-lock[data-closed="false"] .trust-shackle {
+    transform: none;
+  }
+  .trust-lock[data-closed="true"],
+  .trust-row[data-open="true"] .trust-label::after {
+    animation: none;
   }
 }
 
@@ -725,5 +952,82 @@ dialog.cookie-dialog::backdrop {
   from {
     opacity: 0;
     transform: translate(18px, -18px);
+  }
+}
+
+/* a quieter top wash, for the home and About pages */
+.soft-wash {
+  background:
+    radial-gradient(60% 75% at 100% 0%, rgb(136 141 218 / 0.3) 0%, rgb(170 174 233 / 0.16) 50%, transparent 78%),
+    radial-gradient(60% 60% at 0% 100%, rgb(202 206 238 / 0.45) 0%, transparent 70%);
+}
+
+/* the quieter line of a two-tone headline: the heading's own colour, faded */
+.title-quiet {
+  color: color-mix(in oklab, currentColor 42%, transparent);
+}
+
+/* Lines that take turns, one language at a time (components/ui/Cycle.tsx), on
+   one 7.5s clock: a child of .cycle (and the matching .cycle-chip) is on for
+   its third, set by --n. With reduced motion the first language simply stays. */
+.cycle {
+  display: grid;
+}
+.cycle > * {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: cycle-line 7.5s var(--ease-out-soft) infinite both;
+  animation-delay: calc(var(--n) * 2.5s);
+}
+@keyframes cycle-line {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  5%,
+  30% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  35%,
+  100% {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+/* the language list beside a dubbed line: the one playing is filled */
+.cycle-chip {
+  background: rgb(255 255 255 / 0.14);
+  color: rgb(255 255 255 / 0.85);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+  animation: cycle-chip 7.5s var(--ease-out-soft) infinite both;
+  animation-delay: calc(var(--n) * 2.5s);
+}
+@keyframes cycle-chip {
+  0%,
+  35%,
+  100% {
+    background: rgb(255 255 255 / 0.14);
+    color: rgb(255 255 255 / 0.85);
+  }
+  5%,
+  30% {
+    background: #fff;
+    color: #1f1e26; /* ink */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cycle > *,
+  .cycle-chip {
+    animation: none;
+  }
+  .cycle > :first-child {
+    opacity: 1;
+  }
+  .cycle-chip:first-child {
+    background: #fff;
+    color: var(--color-ink);
   }
 }
