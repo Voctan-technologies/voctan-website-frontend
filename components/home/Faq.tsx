@@ -42,7 +42,7 @@ export function Faq() {
     >
       <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
-          <Title lines={["Questions,", "answered."]} className="text-h2 text-ink" />
+          <Title quiet={1} lines={["Questions,", "answered."]} className="text-h2 text-ink" />
           <p data-reveal className="mt-5 max-w-sm leading-relaxed text-muted">
             Anything else? Write to{" "}
             <a
