@@ -43,3 +43,9 @@ next-env.d.ts
 
 # sample videos for the dub app's preview mode (next dev), see lib/preview.ts
 /public/dev-preview/
+
+# this repo is public: the pitch deck has our costs and margins
+/docs/pitch/
+
+# this repo is public: the agreements name our clients
+/docs/agreement-templates/

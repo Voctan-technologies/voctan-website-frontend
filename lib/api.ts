@@ -1,5 +1,5 @@
 /*
-  The browser's link to the Voctan API (voctan_backend, docs/API.md). Every call
+  The browser's link to the Voctan API (voctan_backend, docs/api/api.md). Every call
   sends the login cookie, every failure arrives as an ApiError with the API's
   code, and the progress stream is wrapped so a page only sees events.
 
@@ -27,7 +27,22 @@ export type User = {
   name: string | null;
   label: string | null;
   role: "user" | "admin";
+  /** false: signs in with Google only. Missing while the API is older than sign-up: everyone has one. */
+  hasPassword?: boolean;
   createdAt: string;
+};
+
+/** What the sign-in and sign-up pages need to know before anyone is signed in. */
+export type AuthOptions = {
+  canSignUp: boolean;
+  canUseGoogle: boolean;
+  /** Credits a new account starts with. */
+  freeCredits: number;
+  minPasswordLength: number;
+  /** Shown word for word next to a box the person ticks. */
+  termsText: string;
+  /** Shown word for word under the Google button. */
+  googleTermsText: string;
 };
 
 export type Limits = {
@@ -40,6 +55,10 @@ export type Me = {
   user: User;
   credits: { balance: number; unit: string };
   limits: Limits & { maxActiveJobs: number; activeJobs: number; retentionHours: number };
+  /** What the account is on now, the paid plan that ran out, and what it may use. Missing while the API is older than plans. */
+  plan?: AccountPlan["plan"];
+  endedPlan?: AccountPlan["endedPlan"];
+  features?: PlanFeatures;
 };
 
 export type ApiLanguage = { code: string; name: string; native: string };
@@ -88,9 +107,10 @@ export type Job = {
   startedAt: string | null;
   finishedAt: string | null;
   expiresAt: string;
+  canRetry?: boolean;
 };
 
-export type Output = { lang: string; mp4Url: string; srtUrl: string; sizeBytes: number; createdAt: string };
+export type Output = { lang: string; mp4Url: string; srtUrl: string | null; sizeBytes: number; createdAt: string };
 
 export type JobEvent =
   | { type: "snapshot"; job: Job }
@@ -119,7 +139,7 @@ type Options = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; s
 
 export async function api<T>(path: string, { method = "GET", body, signal }: Options = {}): Promise<T> {
   if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DUB_PREVIEW !== "off")
-    return import("./preview").then((p) => p.previewApi<T>(path, method));
+    return import("./preview").then((p) => p.previewApi<T>(path, method, body));
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -144,8 +164,8 @@ export async function api<T>(path: string, { method = "GET", body, signal }: Opt
       err.details ?? {},
       res.headers.get("x-request-id"),
     );
-    // a login check is allowed to fail quietly; anything else means the session ended
-    if (error.code === "UNAUTHENTICATED" && !path.startsWith("/auth/")) window.dispatchEvent(new Event(AUTH_LOST));
+    // the login check is allowed to fail quietly; anything else means the session ended
+    if (error.code === "UNAUTHENTICATED" && path !== "/auth/me") window.dispatchEvent(new Event(AUTH_LOST));
     throw error;
   }
   return data as T;
@@ -159,13 +179,42 @@ export const login = (email: string, password: string) =>
   api<{ user: User }>("/auth/login", { method: "POST", body: { email, password } });
 export const logout = () => api<void>("/auth/logout", { method: "POST" });
 export const authMe = () => api<{ user: User }>("/auth/me");
+
+// Sign-up and lost passwords. The answers never say whether an email has an account, so the page must not either.
+type SentTo = { sentTo: string };
+/** 404 while the API is older than sign-up. */
+export const getAuthOptions = () => api<AuthOptions>("/auth/options");
+export const register = (body: { email: string; password: string; name?: string; acceptsTerms: true }) =>
+  api<SentTo>("/auth/register", { method: "POST", body });
+/** Opens the account and signs in. A link works once. */
+export const verifyEmail = (token: string) =>
+  api<{ user: User }>("/auth/verify-email", { method: "POST", body: { token } });
+export const resendVerification = (email: string) =>
+  api<SentTo>("/auth/verify-email/resend", { method: "POST", body: { email } });
+export const forgotPassword = (email: string) =>
+  api<SentTo>("/auth/forgot-password", { method: "POST", body: { email } });
+/** Sets the password and signs in. A link works once. */
+export const resetPassword = (token: string, password: string) =>
+  api<{ user: User }>("/auth/reset-password", { method: "POST", body: { token, password } });
+
+/** Where the Google button goes: a plain link, not a call. The browser comes back signed in, on `next`. */
+export const googleHref = (next: string) => `${API_URL}/auth/google?next=${encodeURIComponent(next)}`;
+
 export const getMe = () => api<Me>("/me");
+export const changePassword = (current: string, next: string) =>
+  api<void>("/auth/password", { method: "POST", body: { current, next } });
+/** Ends every session of my account, this one too. */
+export const logoutEverywhere = () => api<void>("/auth/logout-everywhere", { method: "POST" });
+/** For good: the account, its dubs, files and credits. Without a password (Google only) it needs a fresh login. */
+export const deleteMe = (password?: string) =>
+  api<void>("/me", { method: "DELETE", body: password === undefined ? undefined : { password } });
 
 export const listJobs = (cursor?: string | null, limit = 20) =>
   api<Page<Job>>(`/jobs?limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
 export const getJob = (id: string) => api<{ job: Job }>(`/jobs/${id}`).then((r) => r.job);
 export const cancelJob = (id: string) =>
   api<{ status: "cancelled" | "cancelling" }>(`/jobs/${id}/cancel`, { method: "POST" });
+export const retryJob = (id: string) => api<{ job: Job }>(`/jobs/${id}/retry`, { method: "POST" }).then((r) => r.job);
 export const deleteJob = (id: string) => api<void>(`/jobs/${id}`, { method: "DELETE" });
 export const getSource = (id: string) => api<{ url: string; expiresInS: number }>(`/jobs/${id}/source`);
 export const getOutputs = (id: string) => api<{ items: Output[]; expiresInS: number }>(`/jobs/${id}/outputs`);
@@ -175,13 +224,49 @@ export type NewJob = {
   targetLangs: string[];
   ownsVideo: true;
   voice: { mode: "stock" } | { mode: "fromVideo"; consent: true };
+  speakers?: number;
   glossary?: string[];
 };
 export const createJob = (body: NewJob) => api<{ job: Job }>("/jobs", { method: "POST", body }).then((r) => r.job);
 
 // ---------- admin (role "admin" only; the API answers 404 to anyone else) ----------
 
-export type AdminUser = User & {
+export type PlanId = "free" | "starter" | "creator" | "pro" | "enterprise";
+
+export type PlanLimits = {
+  maxVideoSeconds: number;
+  maxLanguagesPerJob: number;
+  maxActiveJobs: number;
+  retentionDays: number;
+};
+
+export type PlanFeatures = {
+  hasLineEditor: boolean;
+  hasGlossary: boolean;
+  hasPriorityQueue: boolean;
+  hasEmailSupport: boolean;
+  hasWatermark: boolean;
+  hasCaptions: boolean;
+  hasSavedVoices: boolean;
+  hasTeamSeats: boolean;
+  hasReservedServers: boolean;
+};
+
+/** An account's plan and what it may do. `limits` and `features` are what counts now, its own included. */
+export type AccountPlan = {
+  /** `endsAt` null: no end date. */
+  plan: { id: PlanId; name: string; endsAt: string | null };
+  /** The paid plan that ran out, when that is why the account is on Free. */
+  endedPlan: { id: PlanId; name: string; endsAt: string } | null;
+  limits: PlanLimits;
+  features: PlanFeatures;
+  /** What an admin set for this account alone; null: only the plan's. */
+  limitOverrides: Partial<PlanLimits> | null;
+  featureOverrides: Partial<PlanFeatures> | null;
+};
+
+/** The plan fields are missing while the API is older than plans. */
+export type AdminUser = User & Partial<AccountPlan> & {
   maxActiveJobs: number;
   disabled: boolean;
   lastLoginAt: string | null;
@@ -200,6 +285,7 @@ export type NewUser = {
   label?: string;
   role?: "user" | "admin";
   credits?: number;
+  plan?: PlanId;
   maxActiveJobs?: number;
 };
 
@@ -208,13 +294,16 @@ export type UserChange = {
   label?: string | null;
   role?: "user" | "admin";
   maxActiveJobs?: number;
+  /** Each replaces all of the account's own ones; null goes back to the plan's. */
+  limitOverrides?: Partial<Omit<PlanLimits, "maxActiveJobs">> | null;
+  featureOverrides?: Partial<PlanFeatures> | null;
   disabled?: boolean;
   password?: string;
 };
 
 export const adminListUsers = () => api<{ items: AdminUser[] }>("/admin/users").then((r) => r.items);
 export const adminCreateUser = (body: NewUser) =>
-  api<{ user: User; credits: number }>("/admin/users", { method: "POST", body });
+  api<{ user: User & Partial<AccountPlan>; credits: number }>("/admin/users", { method: "POST", body });
 export const adminUpdateUser = (id: string, body: UserChange) =>
   api<{ user: User }>(`/admin/users/${id}`, { method: "PATCH", body });
 export const adminAddCredits = (id: string, amount: number, note?: string) =>
@@ -222,6 +311,34 @@ export const adminAddCredits = (id: string, amount: number, note?: string) =>
     method: "POST",
     body: { amount, ...(note ? { note } : {}) },
   });
+
+/** Every plan as it works on this server, and the most the server allows anyone. */
+export type AdminPlans = {
+  items: {
+    id: PlanId;
+    name: string;
+    /** null: agreed with the customer. */
+    monthlyCredits: number | null;
+    limits: PlanLimits;
+    features: PlanFeatures;
+  }[];
+  serverCaps: { maxVideoSeconds: number; maxLanguagesPerJob: number };
+};
+export const adminPlans = () => api<AdminPlans>("/admin/plans");
+
+export type PlanActivation = {
+  plan: PlanId;
+  /** Months paid for; null: no end date. */
+  months: number | null;
+  credits: number;
+  /** The payment's id. The API takes each one once. */
+  paymentRef?: string;
+  note?: string;
+};
+/** Sets the plan, its end date and its credits in one step. */
+export const adminActivatePlan = (id: string, body: PlanActivation) =>
+  api<{ user: AdminUser; credits: number; balance: number }>(`/admin/users/${id}/plan`, { method: "POST", body });
+
 export const adminDeleteUser = (id: string) => api<void>(`/admin/users/${id}`, { method: "DELETE" });
 /** Ends every session of the account; it has to sign in again. */
 export const adminSignOutEverywhere = (id: string) =>

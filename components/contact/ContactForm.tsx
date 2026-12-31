@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Check, ChevronDown, Copy, LoaderCircle, Mail, TriangleAlert } from "lucide-react";
+import { Check, Copy, LoaderCircle, Mail, TriangleAlert } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -11,15 +11,33 @@ import {
   type ReactNode,
 } from "react";
 import { sendContact } from "@/app/contact/actions";
-import { liveRing, setRing } from "@/components/motion/ringBus";
 import { SiteLink } from "@/components/site/Nav";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
 import { isEmail, LIMITS, PUBLISH, REQUESTS, TOPICS, type ContactInput, type Topic } from "@/lib/contact";
 import { COUNTRIES, countryByIso, DEFAULT_COUNTRY, isPhone, phoneDigits } from "@/lib/dialCodes";
 import { ALL_LANGUAGES } from "@/lib/languages";
 import { legal, site } from "@/lib/site";
 
-const ALL_CODES = ALL_LANGUAGES.map((l) => l.code);
+/**
+ * A country's flag, from public/flags.svg (made by scripts/makeFlags.mjs). The thin inner edge keeps white flags,
+ * such as Japan's, from melting into the white list.
+ */
+function Flag({ iso }: { iso: string }) {
+  return (
+    <span
+      aria-hidden
+      className="relative inline-flex aspect-[3/2] h-3.5 flex-none overflow-hidden rounded-[3px] after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_rgb(31_30_38/0.12)] after:content-['']"
+    >
+      <svg className="size-full">
+        <use href={`/flags.svg#${iso}`} />
+      </svg>
+    </span>
+  );
+}
+
+const CODES = COUNTRIES.map((c) => ({ value: c.iso, label: c.name, hint: `+${c.dial}`, icon: <Flag iso={c.iso} /> }));
 
 const PLACEHOLDER: Record<Topic, string> = {
   access: "A line about your channel, course or stream, and who watches it.",
@@ -57,7 +75,7 @@ function Chip({
       />
       <span
         className={cn(
-          "inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 peer-focus-visible:ring-offset-2",
+          "inline-block rounded-full border px-3 py-2 text-sm transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 peer-focus-visible:ring-offset-2",
           checked
             ? "border-transparent bg-charcoal text-white"
             : "border-ink/10 bg-white text-ink-soft hover:border-ink/25 hover:text-ink",
@@ -69,15 +87,72 @@ function Chip({
   );
 }
 
-function Group({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
+function Group({
+  legend,
+  hint,
+  className,
+  children,
+}: {
+  legend: string;
+  hint?: string;
+  /** How the choices lie; chips in a wrapping row unless given. */
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <fieldset>
       <legend className="text-sm font-medium text-ink">
         {legend}
-        {hint ? <span className="ml-2 font-normal text-faint">{hint}</span> : null}
+        {hint ? (
+          <>
+            {" "}
+            <span className="ml-1 font-normal text-faint">{hint}</span>
+          </>
+        ) : null}
       </legend>
-      <div className="mt-3 flex flex-wrap gap-2">{children}</div>
+      <div className={cn("mt-2.5", className ?? "flex flex-wrap gap-1.5")}>{children}</div>
     </fieldset>
+  );
+}
+
+/** One language in the list: a round tick box, its own script and its English name. */
+function LanguageRow({
+  code,
+  name,
+  native,
+  checked,
+  onChange,
+}: {
+  code: string;
+  name: string;
+  native: string;
+  checked: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <label className="group -mx-2 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-white/70">
+      <input type="checkbox" name="languages" checked={checked} onChange={onChange} className="peer sr-only" />
+      <span
+        aria-hidden
+        className={cn(
+          "grid size-5 flex-none place-items-center rounded-full border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 peer-focus-visible:ring-offset-2",
+          checked ? "border-transparent bg-charcoal text-white" : "border-ink/20 bg-white group-hover:border-ink/40",
+        )}
+      >
+        {checked ? <Check strokeWidth={3} className="size-3" /> : null}
+      </span>
+      <span className="text-sm text-ink">
+        <span lang={code} className="text-[0.95rem] font-medium">
+          {native}
+        </span>
+        {native !== name ? (
+          <>
+            {" "}
+            <span className="ml-0.5 text-faint">{name}</span>
+          </>
+        ) : null}
+      </span>
+    </label>
   );
 }
 
@@ -98,9 +173,8 @@ function TextField({
 }
 
 /**
- * Phone number with its country code. The code is a native select (so it works
- * with keyboards, screen readers and phone pickers) laid invisibly over a short
- * "IN +91" label; the list itself shows full country names.
+ * Phone number with its country code. The button is short (the flag and "+91");
+ * its list shows each flag with the full country name and can be searched.
  */
 function PhoneField({
   country,
@@ -120,17 +194,30 @@ function PhoneField({
         Phone
       </span>
       <div className="mt-2 flex h-12 rounded-2xl border border-ink/10 bg-white transition-[border-color,box-shadow] focus-within:border-violet-400 focus-within:ring-4 focus-within:ring-violet-200/60">
-        <label className="relative flex flex-none items-center gap-1.5 border-r border-ink/10 pr-3 pl-4 text-base text-ink">
-          <span className="sr-only">Country code</span>
-          <span aria-hidden className="font-medium">
-            {c.iso} <span className="text-ink-soft">+{c.dial}</span>
-          </span>
-          <ChevronDown aria-hidden className="size-4 text-faint" />
+        <div className="flex-none border-r border-ink/10">
+          <Select
+            label="Country code"
+            value={c.iso}
+            onChange={onCountry}
+            options={CODES}
+            search="Search a country"
+            className="h-full rounded-l-2xl pr-3 pl-4 text-base outline-none"
+            listClassName="w-[min(20rem,calc(100vw-5.5rem))]"
+          >
+            <span className="inline-flex items-center gap-2 font-medium">
+              <Flag iso={c.iso} />
+              <span className="sr-only">{c.name}</span>
+              +{c.dial}
+            </span>
+          </Select>
+          {/* never seen: the browser can fill in the visitor's own code here */}
           <select
+            aria-hidden
+            tabIndex={-1}
             value={c.iso}
             onChange={(e) => onCountry(e.target.value)}
             autoComplete="tel-country-code"
-            className="absolute inset-0 cursor-pointer opacity-0"
+            className="sr-only"
           >
             {COUNTRIES.map((x) => (
               <option key={x.iso} value={x.iso}>
@@ -138,7 +225,7 @@ function PhoneField({
               </option>
             ))}
           </select>
-        </label>
+        </div>
         <input
           type="tel"
           inputMode="tel"
@@ -149,7 +236,7 @@ function PhoneField({
           placeholder={c.iso === "IN" ? "98765 43210" : "Phone number"}
           value={phone}
           onChange={(e) => onPhone(e.target.value)}
-          className="min-w-0 flex-1 rounded-r-2xl bg-transparent px-4 text-base text-ink placeholder:text-faint focus:outline-none"
+          className="framed-field min-w-0 flex-1 rounded-r-2xl bg-transparent px-4 text-base text-ink placeholder:text-faint focus:outline-none"
         />
       </div>
     </div>
@@ -164,11 +251,9 @@ type Status =
 /**
  * Sends through the server (app/contact/actions.ts, Zoho SMTP). If sending
  * fails on our side, the visitor can still send the same message from their
- * own email app. Languages they pick light up on the voice ring.
+ * own email app.
  */
 export function ContactForm() {
-  const form = useRef<HTMLFormElement>(null);
-  const lit = useRef<string[]>(ALL_CODES);
   const startedAt = useRef(0);
   const [topic, setTopic] = useState<Topic>("access");
   const [name, setName] = useState("");
@@ -194,17 +279,6 @@ export function ContactForm() {
 
   // Next keeps this page alive after you leave it; come back to the form, not an old "sent" note
   useLayoutEffect(() => () => setStatus((s) => (s.state === "sent" ? { state: "idle" } : s)), []);
-
-  // the ring shows the languages you picked, or all ten until you pick any
-  useEffect(() => {
-    lit.current = topic === "access" && langs.length ? langs : ALL_CODES;
-    setRing({ lit: lit.current });
-  }, [topic, langs]);
-
-  useEffect(() => {
-    const stop = form.current?.closest("[data-ring]");
-    if (stop) liveRing(stop, () => ({ label: "", sub: "", lit: lit.current }));
-  }, []);
 
   /** The same message as a ready-to-send email, for when the server cannot send it. */
   const fallback = () => {
@@ -288,8 +362,8 @@ export function ContactForm() {
     });
   };
 
-  const card =
-    "relative rounded-[28px] border border-white bg-white/80 p-6 shadow-[0_30px_70px_-40px_rgb(40_40_80/0.5)] backdrop-blur-xl sm:p-8";
+  // the light card, in plain white: no gradient on this form
+  const card = "card relative rounded-[28px] bg-white bg-none p-5 sm:p-8";
 
   if (status.state === "sent") {
     return (
@@ -302,20 +376,15 @@ export function ContactForm() {
           Thank you{status.name ? `, ${status.name}` : ""}. It is with the Voctan team now, and we will reply to{" "}
           <span className="font-medium text-ink">{status.email}</span>.
         </p>
-        <button
-          type="button"
-          onClick={() => setStatus({ state: "idle" })}
-          className="mt-7 inline-flex h-11 items-center gap-2 rounded-full border border-ink/15 px-5 text-ui font-medium text-ink transition-colors hover:bg-ink/5"
-        >
+        <Button variant="ghost-dark" onClick={() => setStatus({ state: "idle" })} className="mt-7">
           Send another message
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
     <form
-      ref={form}
       aria-label="Contact form"
       aria-busy={pending}
       className={card}
@@ -385,22 +454,16 @@ export function ContactForm() {
                 </Chip>
               ))}
             </Group>
-            <Group legend="Languages you need" hint="pick any">
+            <Group legend="Languages you need" hint="pick any" className="grid gap-x-6 gap-y-0.5 sm:grid-cols-2">
               {ALL_LANGUAGES.map((l) => (
-                <Chip
+                <LanguageRow
                   key={l.code}
-                  type="checkbox"
-                  name="languages"
+                  code={l.code}
+                  name={l.name}
+                  native={l.native}
                   checked={langs.includes(l.code)}
                   onChange={() => toggle(langs, setLangs, l.code)}
-                >
-                  <span lang={l.code}>{l.native}</span>
-                  {l.code !== "en" ? (
-                    <span className={cn("text-caption", langs.includes(l.code) ? "text-white/60" : "text-faint")}>
-                      {l.name}
-                    </span>
-                  ) : null}
-                </Chip>
+                />
               ))}
             </Group>
           </>
@@ -429,7 +492,7 @@ export function ContactForm() {
           </span>
           <textarea
             required={topic !== "access"}
-            rows={4}
+            rows={3}
             maxLength={LIMITS.message}
             value={message}
             placeholder={PLACEHOLDER[topic]}
@@ -451,13 +514,14 @@ export function ContactForm() {
                 Your message is still here. Try again in a moment, or send it from your own email app.
               </p>
               <div className="mt-3 flex flex-wrap gap-2 pl-6">
-                <a
+                <ButtonLink
                   href={fallback().href}
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 font-medium text-ink ring-1 ring-ink/10 transition-colors hover:bg-ink/5"
+                  variant="ghost-dark"
+                  size="sm"
+                  lead={<Mail aria-hidden className="size-4" />}
                 >
-                  <Mail aria-hidden className="size-4" />
                   Open in email app
-                </a>
+                </ButtonLink>
                 <button
                   type="button"
                   onClick={copy}
@@ -473,20 +537,15 @@ export function ContactForm() {
       ) : null}
 
       <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <button
+        <Button
           type="submit"
           disabled={pending}
-          className="btn-charcoal group inline-flex h-11 items-center gap-2 rounded-full pr-1.5 pl-5 text-base font-medium disabled:cursor-wait disabled:opacity-80"
+          aria-busy={pending}
+          arrow
+          icon={pending ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : undefined}
         >
           {pending ? "Sending" : "Send message"}
-          <span className="ml-1 grid size-8 place-items-center rounded-full bg-white text-ink transition-transform duration-300 group-hover:rotate-45">
-            {pending ? (
-              <LoaderCircle aria-hidden className="size-4 animate-spin" />
-            ) : (
-              <ArrowUpRight aria-hidden strokeWidth={2.2} className="size-4" />
-            )}
-          </span>
-        </button>
+        </Button>
         <p className="text-sm text-faint">
           We handle your details as our{" "}
           <SiteLink href={legal.privacy} className="underline decoration-ink/20 underline-offset-2 hover:text-ink">

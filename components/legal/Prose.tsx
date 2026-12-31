@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { buttonClass } from "@/components/ui/Button";
 import { CookiePreferencesButton } from "@/components/site/CookieConsent";
 import { cn } from "@/lib/cn";
 import type { Inline, LegalBlock } from "@/lib/legal/types";
@@ -49,13 +50,7 @@ function Table({ head, rows }: { head: string[]; rows: Inline[][] }) {
   return (
     <>
       {/* wide screens: a real table */}
-      <div
-        className={cn(
-          "hidden overflow-x-auto rounded-[20px] border border-ink/8 bg-white shadow-soft",
-          wide ? "xl:block" : "md:block",
-          proseLight,
-        )}
-      >
+      <div className={cn("card hidden overflow-x-auto rounded-[20px]", wide ? "xl:block" : "md:block", proseLight)}>
         <table className="w-full border-collapse text-left text-sm leading-relaxed">
           <thead>
             <tr className="charcoal">
@@ -93,7 +88,7 @@ function Table({ head, rows }: { head: string[]; rows: Inline[][] }) {
       {/* phones (and wide tables below xl): one card per row */}
       <ul className={cn("space-y-3", wide ? "xl:hidden" : "md:hidden", proseLight)}>
         {rows.map((row, r) => (
-          <li key={r} className="rounded-[20px] border border-ink/8 bg-white p-5 shadow-soft">
+          <li key={r} className="card rounded-[20px] p-5">
             <p className="font-semibold text-ink">
               <Text>{row[0]}</Text>
             </p>
@@ -138,13 +133,13 @@ export function Block({ block }: { block: LegalBlock }) {
   }
   if ("table" in block) return <Table {...block.table} />;
   return (
-    <aside className={cn("charcoal relative overflow-hidden rounded-[24px] p-6 sm:p-8", proseDark)}>
+    <aside className={cn("charcoal relative overflow-hidden rounded-[24px] p-5 sm:p-8", proseDark)}>
       <p className="eyebrow text-white/60">{block.title}</p>
       <p className="mt-4 leading-[1.75] text-pretty">
         <Text>{block.note}</Text>
       </p>
       {block.action === "cookie-preferences" ? (
-        <CookiePreferencesButton className="mt-6 inline-flex h-11 items-center rounded-full bg-white px-5 text-ui font-medium text-ink transition-colors hover:bg-violet-50" />
+        <CookiePreferencesButton className={buttonClass({ variant: "light", size: "sm", className: "mt-6" })} />
       ) : null}
     </aside>
   );

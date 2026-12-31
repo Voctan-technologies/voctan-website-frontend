@@ -1,4 +1,4 @@
-/** The three Voctan products, shared by the home page and the Industries page. */
+/** The three Voctan products, shared by the Solutions page and the footer. */
 export type Product = {
   /** The short name: the voice ring's label and the key for each product's picture. */
   name: string;
@@ -18,8 +18,8 @@ export const PRODUCT_LIST: Product[] = [
     title: "Voctan Studio",
     status: { label: "Private beta", live: true },
     tag: "For recorded video",
-    text: "Upload your video and create multilingual dubbed versions while preserving the original speaker’s voice.",
-    points: ["Background music kept", "Subtitles included", "Edit and re-voice any line"],
+    text: "Upload one video. Get it back in ten languages, still in your own voice.",
+    points: ["For videos you have recorded", "Music and sounds kept", "A finished video in each language"],
     lit: ["hi", "ta", "bn", "te"],
   },
   {
@@ -27,8 +27,8 @@ export const PRODUCT_LIST: Product[] = [
     title: "Voctan for Streamers",
     status: { label: "Coming soon", live: false },
     tag: "For creators and teachers",
-    text: "Let your audience experience your live content in their preferred language, with your voice preserved across language versions.",
-    points: ["Your voice from the first sentence", "Timed to your stream", "Each viewer picks a language"],
+    text: "Go live and speak as you always do. Every viewer hears you in their own language, in your voice.",
+    points: ["For creators and teachers who go live", "Timed to your stream", "Each viewer picks a language"],
     lit: ["hi", "kn", "ml", "mr"],
   },
   {
@@ -36,8 +36,8 @@ export const PRODUCT_LIST: Product[] = [
     title: "Voctan Live",
     status: { label: "Coming soon", live: false },
     tag: "For any stream",
-    text: "Bring multilingual dubbing to existing live streams, helping creators connect with audiences beyond language barriers.",
-    points: ["Voice learned from the stream", "Captions in every language", "Translated chat"],
+    text: "Add languages to a stream that is already on air. Viewers pick one and follow along.",
+    points: ["For matches, shows and events", "Captions in every language", "Translated chat"],
     lit: ["hi", "gu", "pa", "en"],
   },
 ];

@@ -1,27 +1,28 @@
 "use client";
 
 import {
-  ArrowUpRight,
-  Check,
   CircleAlert,
   Clock3,
+  CloudOff,
   Hourglass,
-  Library,
   LoaderCircle,
   Play,
+  RefreshCw,
+  Search,
   VideoOff,
-  X,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Title } from "@/components/ui/Section";
 import { ApiError, listJobs, type Job } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { isLive, JOB_TITLE, LANGUAGE_TEXT, languageOf } from "@/lib/dub";
+import { isLive, LANGUAGE_TEXT, languageOf } from "@/lib/dub";
 import { dubHref, jobHref } from "@/lib/site";
-import { fmtTime } from "./format";
+import { fmtDays, fmtTime } from "./format";
 import { useSession } from "./Session";
-import { JOB_TONE, Status } from "./Status";
+import { EmptyState, ErrorState, LoadingState, NoMatches } from "./States";
 
 /** "Today, 9:17 pm", "Yesterday, 3:06 pm", or "8 Dec, 1:06 am" further back. */
 function when(iso: string) {
@@ -43,45 +44,74 @@ function left(iso: string) {
 
 const BARS = [0.45, 0.8, 1, 0.6, 0.9, 0.5];
 
+/** The dub's state on its tile: yellow while it works, green once ready, red when it stopped (as on a dub's page). */
+const PILL: Record<Job["status"], { text: string; tone: string }> = {
+  queued: { text: "In line", tone: "bg-white text-ink-soft" },
+  running: { text: "Dubbing", tone: "bg-amber-300 text-amber-950" },
+  done: { text: "Ready", tone: "bg-emerald-500 text-white" },
+  partial: { text: "Partly ready", tone: "bg-emerald-100 text-emerald-900" },
+  failed: { text: "Stopped", tone: "bg-rose-500 text-white" },
+  cancelled: { text: "Cancelled", tone: "bg-white/15 text-white/80" },
+  expired: { text: "Expired", tone: "bg-white/15 text-white/80" },
+};
+
 /**
- * Where a thumbnail would be (the API has none): a tile that shows at a glance
- * how the dub stands, with the video's length in the corner.
+ * Where a thumbnail would be (the API has none): a dark video tile that shows at a glance how the dub stands, its state
+ * in the top corner and the video's length in the bottom one.
  */
 function Thumb({ job }: { job: Job }) {
   const s = job.status;
   const ready = s === "done" || s === "partial";
+  const gone = s === "expired" || s === "cancelled";
+  const pct = Math.round(job.progress * 100);
   return (
     <span
       aria-hidden
       className={cn(
-        "relative grid aspect-video w-28 flex-none place-items-center overflow-hidden rounded-2xl sm:w-32",
-        ready || s === "running" ? "bg-violet-100" : s === "failed" ? "bg-rose-50" : "bg-sunken",
+        "relative grid aspect-video place-items-center overflow-hidden rounded-[1.1rem]",
+        gone ? "bg-ink-soft/70" : "charcoal",
       )}
     >
       {ready ? (
-        <span className="grid size-7 place-items-center rounded-full bg-white text-violet-700 sm:size-9 shadow-[0_1px_2px_rgb(31_30_38/0.08)] transition-transform duration-300 group-hover:scale-110">
-          <Play className="size-3.5 translate-x-px fill-current sm:size-4" />
+        <span className="grid size-12 place-items-center rounded-full bg-white text-ink shadow-soft transition-transform duration-300 group-hover:scale-110">
+          <Play className="size-5 translate-x-px fill-current" />
         </span>
       ) : s === "running" ? (
-        <span className="flex h-7 items-center gap-[3px] text-violet-400">
-          {BARS.map((h, i) => (
-            <i
-              key={i}
-              className="eq-bar block w-[3px] rounded-full bg-current"
-              style={{ height: `${h * 100}%`, "--d": `${-i * 0.19}s` } as CSSProperties}
-            />
-          ))}
+        <span className="flex flex-col items-center gap-2.5">
+          <span className="flex h-8 items-center gap-[3px] text-amber-300">
+            {BARS.map((h, i) => (
+              <i
+                key={i}
+                className="eq-bar block w-[3px] rounded-full bg-current"
+                style={{ height: `${h * 100}%`, "--d": `${-i * 0.19}s` } as CSSProperties}
+              />
+            ))}
+          </span>
+          <span className="font-mono text-xs text-white/75 tabular-nums">{pct}%</span>
         </span>
       ) : s === "queued" ? (
-        <Hourglass className="size-5 text-faint" />
+        <Hourglass className="size-6 text-white/60" />
       ) : s === "failed" ? (
-        <CircleAlert className="size-5 text-rose-500" />
+        <CircleAlert className="size-7 text-rose-300" />
       ) : (
-        <VideoOff className="size-5 text-faint" />
+        <VideoOff className="size-6 text-white/40" />
       )}
+
+      <span className={cn("absolute top-2.5 left-2.5 rounded-full px-2.5 py-1 text-xs font-semibold", PILL[s].tone)}>
+        {PILL[s].text}
+      </span>
       {job.durationS ? (
-        <span className="absolute right-1.5 bottom-1.5 rounded-md bg-white px-1.5 font-mono text-[11px] leading-[18px] text-ink-soft tabular-nums">
+        <span className="absolute right-2.5 bottom-2.5 rounded-md bg-black/55 px-1.5 font-mono text-[11px] leading-[18px] text-white tabular-nums">
           {fmtTime(job.durationS)}
+        </span>
+      ) : null}
+      {/* while it runs: how far it is, along the bottom edge */}
+      {s === "running" ? (
+        <span className="absolute inset-x-0 bottom-0 h-1 bg-white/10">
+          <span
+            className="block h-full bg-amber-300 transition-[width] duration-700"
+            style={{ width: `${Math.max(3, pct)}%` }}
+          />
         </span>
       ) : null}
     </span>
@@ -101,61 +131,82 @@ function noteOf(job: Job): { icon?: ReactNode; text: string; tone?: string } | n
     case "failed":
       return job.error ? { text: job.error, tone: "text-rose-700" } : null;
     case "expired":
-      return { text: "Files deleted after 30 days" };
+      return { text: "Files deleted" };
     default:
       return null;
   }
 }
 
-/** The dub's state as a dot and a word, with a thin progress line while it runs. */
-function JobState({ job }: { job: Job }) {
-  const pct = Math.round(job.progress * 100);
+/** The empty list the ?state=empty sample shows (one array, so memos stay put). */
+const NO_DUBS: Job[] = [];
+
+/** The tabs over the grid, as a creator sorts their videos. */
+const TABS = [
+  { key: "all", label: "All", short: "All", has: () => true },
+  { key: "live", label: "In progress", short: "Running", has: (j: Job) => isLive(j.status) },
+  { key: "ready", label: "Ready", short: "Ready", has: (j: Job) => j.status === "done" || j.status === "partial" },
+  {
+    key: "attention",
+    label: "Needs attention",
+    short: "Attention",
+    has: (j: Job) => j.status === "failed" || j.status === "partial",
+  },
+] as const;
+type TabKey = (typeof TABS)[number]["key"];
+
+/** Four numbers over the grid, from the dubs loaded so far. */
+function Stats({ items, isAll }: { items: Job[]; isAll: boolean }) {
+  const ready = items.filter((j) => j.status === "done" || j.status === "partial");
+  const seconds = ready.reduce((sum, j) => sum + (j.durationS ?? 0), 0);
+  const languages = new Set(ready.flatMap((j) => j.languages.filter((l) => l.status === "done").map((l) => l.lang)));
+  const live = items.filter((j) => isLive(j.status)).length;
+  const facts = [
+    { label: "Dubs", value: `${items.length}${isAll ? "" : "+"}` },
+    { label: "Minutes dubbed", value: String(Math.round(seconds / 60)) },
+    { label: "Languages ready", value: String(languages.size) },
+    { label: "In progress", value: String(live), isLive: live > 0 },
+  ];
   return (
-    <div className="flex flex-col items-start gap-2">
-      <Status tone={JOB_TONE[job.status]}>
-        {JOB_TITLE[job.status]}
-        {job.status === "running" ? <span className="font-mono tabular-nums">{pct}%</span> : null}
-      </Status>
-      {isLive(job.status) ? (
-        <span aria-hidden className="block h-1 w-24 overflow-hidden rounded-full bg-violet-100">
-          <span
-            className="block h-full rounded-full bg-violet-400 transition-[width] duration-700"
-            style={{ width: `${job.status === "running" ? Math.max(4, pct) : 0}%` }}
-          />
-        </span>
-      ) : null}
-    </div>
+    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+      {facts.map((f) => (
+        <div key={f.label} className="card rounded-[1.25rem] px-4 py-3.5 sm:px-5">
+          <dt className="flex items-center gap-2 text-caption text-muted">
+            {f.isLive ? <span aria-hidden className="size-2 animate-pulse rounded-full bg-amber-400" /> : null}
+            {f.label}
+          </dt>
+          <dd className="mt-1 font-mono text-h4 text-ink tabular-nums">{f.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
-/** The main call on these pages: flat charcoal with the site's round arrow tile. */
+/** The main call on these pages: flat charcoal with the site's three voice bars. */
 export function NewDubLink({ className, label = "New dub" }: { className?: string; label?: string }) {
   return (
-    <Link
-      href={dubHref}
-      className={cn(
-        "group inline-flex h-11 items-center gap-2 rounded-full bg-charcoal pr-1.5 pl-5 text-base font-medium whitespace-nowrap text-white transition-colors hover:bg-charcoal-up",
-        className,
-      )}
-    >
+    <ButtonLink href={dubHref} arrow className={className}>
       {label}
-      <span className="ml-1 grid size-8 place-items-center rounded-full bg-white text-ink transition-transform duration-300 group-hover:rotate-45">
-        <ArrowUpRight aria-hidden strokeWidth={2.2} className="size-4" />
-      </span>
-    </Link>
+    </ButtonLink>
   );
 }
 
 /**
- * Every dub, newest first, a page at a time, on one white card. Running ones
- * refresh on their own and show a thin progress line.
+ * Every dub, newest first, a page at a time, as a creator's video library (the author, 31 December): four numbers, tabs
+ * and a search, then a grid of video tiles. Running ones refresh on their own and show how far they are on the tile.
  */
 export function JobList() {
-  const { languages } = useSession();
-  const [items, setItems] = useState<Job[] | null>(null);
+  const { me, languages } = useSession();
+  const [loaded, setItems] = useState<Job[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [more, setMore] = useState(false);
-  const [error, setError] = useState("");
+  const [failure, setError] = useState("");
+  /* only in development: ?state=loading, error or empty holds that screen, to look at it */
+  const sample = useSearchParams().get("state");
+  const held = process.env.NODE_ENV === "development" ? sample : null;
+  const items = held === "loading" || held === "error" ? null : held === "empty" ? NO_DUBS : loaded;
+  const error = held === "error" ? "Sample error: the server did not answer." : held ? "" : failure;
+  const [tab, setTab] = useState<TabKey>("all");
+  const [query, setQuery] = useState("");
 
   const first = useCallback(
     () =>
@@ -200,142 +251,198 @@ export function JobList() {
     }
   };
 
+  const shown = useMemo(() => {
+    const has = TABS.find((t) => t.key === tab)!.has;
+    const q = query.trim().toLowerCase();
+    return (items ?? []).filter((j) => has(j) && (!q || j.title.toLowerCase().includes(q)));
+  }, [items, tab, query]);
+
   return (
     <div>
-      <header className="mb-8 flex flex-col gap-6 sm:mb-10 lg:flex-row lg:items-end lg:justify-between">
+      <header className="mb-7 flex flex-wrap items-end justify-between gap-5">
         <div>
-          <Title as="h1" lines={["My dubs."]} reveal={false} className="drop-in text-hero text-ink" />
-          <p className="drop-in mt-5 max-w-[520px] text-intro text-pretty text-ink-soft [animation-delay:80ms]">
-            Every dub you have made. Videos and subtitles are kept for 30 days, then deleted.
+          <Title as="h1" lines={["My dubs."]} reveal={false} className="drop-in text-h2 text-ink" />
+          <p className="drop-in mt-3 max-w-[32.5rem] text-pretty text-muted [animation-delay:80ms]">
+            Videos are kept for {fmtDays(me.limits.retentionHours)}, then deleted.
           </p>
         </div>
-        <NewDubLink className="self-start lg:self-auto" />
+        <NewDubLink />
       </header>
 
-      {error ? (
+      {error && items === null ? (
+        <ErrorState
+          icon={CloudOff}
+          title="Your dubs could not be loaded"
+          body={error}
+          action={
+            <Button onClick={() => void first()} lead={<RefreshCw aria-hidden className="size-4" />}>
+              Try again
+            </Button>
+          }
+        />
+      ) : null}
+
+      {error && items !== null ? (
         <p role="alert" className="mb-5 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700 ring-1 ring-rose-200">
           {error}
         </p>
       ) : null}
 
-      {items === null && !error ? (
-        <div role="status" className="flex items-center justify-center gap-2.5 py-24 text-sm text-muted">
-          <LoaderCircle aria-hidden className="size-4 animate-spin" />
-          Loading your dubs
-        </div>
-      ) : null}
+      {items === null && !error ? <LoadingState label="Loading your dubs" /> : null}
 
       {items?.length === 0 ? (
-        <div className="drop-in flex flex-col items-center rounded-[28px] border border-dashed border-line bg-white px-6 py-16 text-center">
-          <span className="grid size-12 place-items-center rounded-2xl bg-violet-100 text-violet-700">
-            <Library aria-hidden className="size-5" />
-          </span>
-          <p className="mt-5 h-display text-h4 text-ink">No dubs yet</p>
-          <p className="mt-2 text-sm text-muted">Your first one shows up here as soon as it starts.</p>
-          <NewDubLink className="mt-6" />
-        </div>
+        <EmptyState
+          title="No dubs yet"
+          body="Upload one video. It comes back in the languages you pick, and shows up here as soon as it starts."
+          action={<NewDubLink label="Make your first dub" />}
+          className="card drop-in rounded-[28px]"
+        />
       ) : null}
 
       {items?.length ? (
-        <ul className="drop-in space-y-3 [animation-delay:120ms]">
-          {items.map((j) => {
-            const gone = j.status === "expired" || j.status === "cancelled";
-            const note = noteOf(j);
-            return (
-              <li key={j.id}>
-                <Link
-                  href={jobHref(j.id)}
-                  className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 rounded-[24px] border border-line bg-white p-3 shadow-[0_1px_2px_rgb(31_30_38/0.04)] transition-colors hover:border-violet-300 focus-visible:border-violet-300 focus-visible:ring-4 focus-visible:ring-violet-100 focus-visible:outline-none sm:gap-x-5 sm:pr-5 xl:grid-cols-[auto_minmax(0,1fr)_auto_8.5rem_auto] xl:items-center"
-                >
-                  <Thumb job={j} />
+        <div className="drop-in [animation-delay:120ms]">
+          <Stats items={items} isAll={!cursor} />
 
-                  <div className="min-w-0 sm:pt-1 xl:pt-0">
-                    <p
-                      className={cn(
-                        "line-clamp-2 leading-snug font-medium xl:line-clamp-1",
-                        gone ? "text-muted" : "text-ink",
-                      )}
-                    >
-                      {j.title}
-                    </p>
-                    <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted">
-                      <span>{when(j.createdAt)}</span>
-                      {note ? (
-                        <span className={cn("inline-flex min-w-0 items-center gap-1", note.tone)}>
-                          {note.icon}
-                          <span className="xl:truncate">{note.text}</span>
-                        </span>
-                      ) : null}
-                    </p>
-                    {/* phones and tablets: the state under the title; wide screens: its own column */}
-                    <div className="mt-2.5 xl:hidden">
-                      <JobState job={j} />
-                    </div>
-                  </div>
-
-                  {/* each language in its own script, marked with how it went */}
-                  <ul className="col-start-2 flex flex-wrap gap-1.5 xl:col-start-auto xl:max-w-[260px] xl:justify-end">
-                    {j.languages.map((l) => {
-                      const m = languageOf(l.lang, languages.languages);
-                      const st = gone ? null : l.status;
-                      return (
-                        <li
-                          key={l.lang}
-                          title={`${m.name}: ${gone ? "files deleted" : LANGUAGE_TEXT[l.status].toLowerCase()}`}
-                          className={cn(
-                            "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption",
-                            st === "done"
-                              ? "bg-violet-100 text-violet-700"
-                              : st === "failed"
-                                ? "bg-rose-50 text-rose-700"
-                                : st === "running"
-                                  ? "border border-violet-300 text-violet-700"
-                                  : "border border-line text-faint",
-                          )}
-                        >
-                          {st === "done" ? <Check aria-hidden strokeWidth={3} className="size-3" /> : null}
-                          {st === "failed" ? <X aria-hidden strokeWidth={3} className="size-3" /> : null}
-                          {st === "running" ? (
-                            <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-violet-400" />
-                          ) : null}
-                          <span lang={m.code}>{m.native}</span>
-                          <span className="sr-only">
-                            {" "}
-                            ({m.name}, {gone ? "files deleted" : LANGUAGE_TEXT[l.status].toLowerCase()})
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  <div className="hidden xl:block">
-                    <JobState job={j} />
-                  </div>
-
-                  <span
-                    aria-hidden
-                    className="hidden size-9 place-items-center rounded-full border border-line text-ink-soft transition-colors group-hover:border-transparent group-hover:bg-violet-100 group-hover:text-violet-700 xl:grid"
+          {/* tabs and search, like a video library */}
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div
+              role="tablist"
+              aria-label="Show"
+              className="flex gap-1 self-start overflow-x-auto rounded-full bg-white p-1 ring-1 ring-line"
+            >
+              {TABS.map((t) => {
+                const count = items.filter(t.has).length;
+                const on = t.key === tab;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => setTab(t.key)}
+                    className={cn(
+                      "flex flex-none items-center gap-1.5 rounded-full px-2.5 py-1.5 sm:px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
+                      on ? "graphite bg-ink text-white" : "text-ink-soft hover:bg-violet-50 hover:text-ink",
+                    )}
                   >
-                    <ArrowUpRight strokeWidth={2.2} className="size-4" />
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                    <span className="sm:hidden">{t.short}</span>
+                    <span className="hidden sm:inline">{t.label}</span>
+                    <span className={cn("font-mono text-xs tabular-nums", on ? "text-white/60" : "text-faint")}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <label className="relative flex items-center sm:w-64">
+              <Search aria-hidden className="pointer-events-none absolute left-3.5 size-4 text-faint" />
+              <span className="sr-only">Search your dubs</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by title"
+                className="h-10 w-full rounded-full bg-white pr-4 pl-10 text-sm text-ink ring-1 ring-line outline-none placeholder:text-faint focus:ring-2 focus:ring-violet-300"
+              />
+            </label>
+          </div>
+
+          {shown.length ? (
+            <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((j) => {
+                const gone = j.status === "expired" || j.status === "cancelled";
+                const note = noteOf(j);
+                const ready = j.languages.filter((l) => l.status === "done").length;
+                return (
+                  <li key={j.id}>
+                    <Link
+                      href={jobHref(j.id)}
+                      className="group card flex h-full flex-col rounded-[1.5rem] p-2 transition-[border-color,translate] duration-300 hover:-translate-y-0.5 focus-visible:border-violet-300 focus-visible:ring-4 focus-visible:ring-violet-100 focus-visible:outline-none"
+                    >
+                      <Thumb job={j} />
+                      <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
+                        <p className={cn("line-clamp-2 leading-snug font-medium", gone ? "text-muted" : "text-ink")}>
+                          {j.title}
+                        </p>
+                        <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-caption text-muted">
+                          <span>{when(j.createdAt)}</span>
+                          {note ? (
+                            <span className={cn("inline-flex min-w-0 items-center gap-1", note.tone)}>
+                              {note.icon}
+                              <span className="line-clamp-1">{note.text}</span>
+                            </span>
+                          ) : null}
+                        </p>
+
+                        <div className="mt-auto flex items-end justify-between gap-3 pt-4">
+                          {/* each language in its own script, marked with how it went */}
+                          <ul className="flex flex-wrap gap-1.5">
+                            {j.languages.map((l) => {
+                              const m = languageOf(l.lang, languages.languages);
+                              const st = gone ? null : l.status;
+                              return (
+                                <li
+                                  key={l.lang}
+                                  title={`${m.name}: ${gone ? "files deleted" : LANGUAGE_TEXT[l.status].toLowerCase()}`}
+                                  className={cn(
+                                    "rounded-md bg-ink/[.045] px-2 py-0.5 text-caption",
+                                    st === "done" ? "font-semibold text-ink" : "text-faint",
+                                    st === "running" && "animate-pulse",
+                                  )}
+                                >
+                                  <span lang={m.code}>{m.native}</span>
+                                  <span className="sr-only">
+                                    {" "}
+                                    ({m.name}, {gone ? "files deleted" : LANGUAGE_TEXT[l.status].toLowerCase()})
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                          {!gone && j.languages.length ? (
+                            <span className="flex-none font-mono text-xs text-muted tabular-nums">
+                              {ready}/{j.languages.length} ready
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <NoMatches
+              title={query.trim() ? "No matches" : "Nothing here"}
+              action={
+                query.trim() ? (
+                  <Button variant="ghost-dark" size="sm" onClick={() => setQuery("")}>
+                    Clear search
+                  </Button>
+                ) : (
+                  <Button variant="ghost-dark" size="sm" onClick={() => setTab("all")}>
+                    Show all
+                  </Button>
+                )
+              }
+              className="mt-5 rounded-[1.5rem] ring-1 ring-line ring-inset"
+            />
+          )}
+        </div>
       ) : null}
 
       {cursor && items?.length ? (
         <div className="mt-6 flex justify-center">
-          <button
-            type="button"
+          <Button
+            variant="ghost-dark"
+            size="sm"
             onClick={loadMore}
             disabled={more}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-5 text-ui font-medium text-ink transition-colors hover:border-ink/25 disabled:opacity-60"
+            aria-busy={more}
+            lead={more ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : null}
           >
-            {more ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : null}
             Show more
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

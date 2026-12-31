@@ -68,7 +68,7 @@ export function LegalToc({ items }: { items: Item[] }) {
 
   return (
     <nav aria-label="On this page" className="lg:sticky lg:top-28 lg:self-start">
-      <details className="group rounded-[20px] border border-ink/8 bg-white/70 backdrop-blur-xl lg:hidden">
+      <details className="group card rounded-[20px] lg:hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
           On this page
           <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { EchoRings } from "@/components/home/EchoRings";
 import { Faq } from "@/components/home/Faq";
 import { Hero } from "@/components/home/Hero";
-import { IndustriesTeaser } from "@/components/home/IndustriesTeaser";
 import { Journey } from "@/components/home/Journey";
-import { ProductsTeaser } from "@/components/home/ProductsTeaser";
+import { Results } from "@/components/home/Results";
+import { Rooms } from "@/components/home/Rooms";
 import { Trust } from "@/components/home/Trust";
 import { Reveals } from "@/components/motion/Reveals";
 import { VoiceRing } from "@/components/motion/VoiceRing";
@@ -16,8 +17,22 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "@id": `${site.url}/#org`, name: site.name, url: site.url, logo: `${site.url}/icon.png`, email: site.email, description: site.description },
-    { "@type": "WebSite", "@id": `${site.url}/#site`, name: site.name, url: site.url, publisher: { "@id": `${site.url}/#org` } },
+    {
+      "@type": "Organization",
+      "@id": `${site.url}/#org`,
+      name: site.name,
+      url: site.url,
+      logo: `${site.url}/icon.png`,
+      email: site.email,
+      description: site.description,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${site.url}/#site`,
+      name: site.name,
+      url: site.url,
+      publisher: { "@id": `${site.url}/#org` },
+    },
   ],
 };
 
@@ -30,15 +45,25 @@ const jsonLd = {
 export default function Home() {
   return (
     <>
-      <div aria-hidden className="top-wash pointer-events-none absolute inset-x-0 top-0 h-[110svh]" />
-
-      <main className="relative z-10">
-        <Hero />
-        <Journey />
-        <ProductsTeaser />
-        <IndustriesTeaser />
-        <Trust />
-        <Faq />
+      {/* no z-index on <main>: the rings go under the voice ring, everything else over it */}
+      <main className="relative">
+        <div className="relative">
+          {/* they stand still like the voice ring while the page moves, and end with the results */}
+          <div aria-hidden className="pointer-events-none absolute inset-0">
+            <EchoRings />
+            <div className="absolute inset-x-0 bottom-0 h-[26rem] bg-linear-to-b from-page/0 to-page" />
+          </div>
+          <div className="relative z-10">
+            <Hero />
+            <Results />
+          </div>
+        </div>
+        <div className="relative z-10">
+          <Journey />
+          <Rooms />
+          <Trust />
+          <Faq />
+        </div>
       </main>
       <Footer />
 

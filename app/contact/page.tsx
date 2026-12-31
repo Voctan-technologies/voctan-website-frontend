@@ -1,12 +1,13 @@
 import { Mail } from "lucide-react";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { ContactForm } from "@/components/contact/ContactForm";
+import { ContactTerraces } from "@/components/contact/ContactTerraces";
 import { Reveals } from "@/components/motion/Reveals";
-import { ringData } from "@/components/motion/ringBus";
-import { VoiceRing } from "@/components/motion/VoiceRing";
 import { Footer } from "@/components/site/Footer";
+import { SocialSign } from "@/components/site/Socials";
 import { Title } from "@/components/ui/Section";
-import { site } from "@/lib/site";
+import { site, socials } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -14,43 +15,66 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
+/** One way to reach us: its sign on a dark tile, and the address or name beside it. */
+function Way({ href, sign, label, children }: { href: string; sign: ReactNode; label?: string; children: ReactNode }) {
+  const isOutside = href.startsWith("http");
+  return (
+    <li>
+      <a
+        href={href}
+        {...(isOutside ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        className="group inline-flex items-center gap-3.5 text-ink"
+      >
+        <span className="charcoal grid size-11 flex-none place-items-center rounded-2xl fill-white">{sign}</span>
+        <span className="font-medium underline decoration-ink/20 underline-offset-4 transition-colors group-hover:decoration-ink">
+          {label ? <span className="sr-only">{label}</span> : null}{" "}
+          {children}
+          {isOutside ? <span className="sr-only">, opens in a new tab</span> : null}
+        </span>
+      </a>
+    </li>
+  );
+}
+
 /*
-  The same ring as the other pages waits in the top corner. The languages
-  you pick in the form light up on it; it fades as the footer arrives.
+  No wheel on this page: the white levels of the home statement rise from the top-left corner, and the words stand on the
+  solid one (ContactTerraces sizes them from the words). The column does not stay on screen while the form scrolls, so the
+  words never slide across an edge. Under the words: our address and our pages elsewhere, four rows of one kind.
 */
 export default function ContactPage() {
   return (
     <>
-      <div aria-hidden className="top-wash pointer-events-none absolute inset-x-0 top-0 h-[110svh]" />
-      <div aria-hidden className="frame-lines pointer-events-none absolute top-0 left-0 h-[100svh] w-[55%]" />
+      <ContactTerraces />
 
       <main className="relative z-10">
         <section
           id="top"
-          {...ringData({ at: "x:.83 y:.03 r:.48 rot:0 c:0", m: "x:.94 y:-.02 r:.44 c:0 o:.7", lit: "all" })}
-          className="gutter pt-32 section-b lg:pt-40"
+          className="gutter pt-32 section-b lg:pt-36"
         >
-          <div className="mx-auto grid max-w-page grid-cols-[minmax(0,1fr)] items-start gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,580px)] lg:gap-20">
-            <div className="lg:sticky lg:top-32">
+          <div className="mx-auto grid max-w-page grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,35rem)] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,43rem)] xl:gap-12">
+            <div data-terrace-words className="lg:self-start">
               <Title as="h1" lines={["Let’s connect."]} className="text-hero text-ink" />
-              <p data-reveal className="mt-6 max-w-[420px] text-intro text-pretty text-ink-soft">
+              <p data-reveal className="mt-5 max-w-[26.25rem] text-intro text-pretty text-ink-soft">
                 Early access, a privacy request or a question. We reply by email.
               </p>
-              <a
-                data-reveal
-                href={`mailto:${site.email}`}
-                className="group mt-8 inline-flex items-center gap-3 text-ink"
-              >
-                <span className="charcoal grid size-11 place-items-center rounded-2xl">
-                  <Mail aria-hidden className="size-5" />
-                </span>
-                <span className="font-medium underline decoration-ink/20 underline-offset-4 transition-colors group-hover:decoration-ink">
+              <ul data-reveal className="mt-9 grid w-fit gap-x-8 gap-y-3.5 sm:max-lg:grid-cols-2 lg:mt-11">
+                <Way href={`mailto:${site.email}`} sign={<Mail aria-hidden className="size-5 fill-none" />}>
                   {site.email}
-                </span>
-              </a>
+                </Way>
+                {socials.map((s) => (
+                  <Way
+                    key={s.id}
+                    href={s.href}
+                    label={`Voctan on ${s.name}:`}
+                    sign={<SocialSign id={s.id} className="size-[1.1rem]" />}
+                  >
+                    {s.handle}
+                  </Way>
+                ))}
+              </ul>
             </div>
 
-            <div data-reveal>
+            <div data-reveal data-terrace-beside>
               <ContactForm />
             </div>
           </div>
@@ -58,7 +82,6 @@ export default function ContactPage() {
       </main>
       <Footer closing={false} />
 
-      <VoiceRing />
       <Reveals />
     </>
   );

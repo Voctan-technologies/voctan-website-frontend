@@ -1,0 +1,179 @@
+/* The About page (/about). Only what Tailwind classes can't say; everything here starts with `about-`. */
+
+/* in the components layer, so a utility class on an element still wins */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* ---------------------------------------------------------------
+     A dark shape with a bite taken out of its bottom right corner, every curve the same radius.
+     --nw, --nh: the size of the bite, as lengths (cqw is fine, % is not). --r: the radius.
+  ---------------------------------------------------------------- */
+  .about-notch {
+    border-radius: var(--r);
+    @media (width >= 64rem) {
+      --full: linear-gradient(#000 0 0);
+      --round: radial-gradient(circle at 0 0, #000 calc(var(--r) - 0.5px), transparent calc(var(--r) + 0.5px));
+      --hollow: radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 calc(var(--r) + 0.5px));
+      --bite:
+        var(--full) left top / calc(100% - var(--nw) - var(--r) + 1px) 100% no-repeat,
+        var(--full) left top / 100% calc(100% - var(--nh) - var(--r) + 1px) no-repeat,
+        var(--full) right var(--nw) top 0 / calc(var(--r) + 1px) calc(100% - var(--r) + 1px) no-repeat,
+        var(--round) right var(--nw) bottom 0 / var(--r) var(--r) no-repeat,
+        var(--full) left bottom var(--nh) / calc(100% - var(--r) + 1px) calc(var(--r) + 1px) no-repeat,
+        var(--round) right 0 bottom var(--nh) / var(--r) var(--r) no-repeat,
+        var(--hollow) right calc(var(--nw) - var(--r)) bottom calc(var(--nh) - var(--r)) / calc(var(--r) + 1px)
+          calc(var(--r) + 1px) no-repeat;
+      -webkit-mask: var(--bite);
+      mask: var(--bite);
+    }
+  }
+
+  /* the ten lines at the top of the page: clearest in the middle, gone before the sides and the bottom */
+  .about-lines {
+    mask-image:
+      linear-gradient(to right, transparent, #000 32% 68%, transparent),
+      linear-gradient(to bottom, #000 60%, transparent);
+    mask-composite: intersect;
+  }
+
+  /* the light that passes along the hills (FeatureArt.tsx) */
+  .about-light {
+    stroke-dasharray: 0.07 1;
+    stroke-dashoffset: 0.07;
+  }
+
+  /* The four cards beside the dark shape: white with a clear edge, each with a grey stage. The colour is only on the
+     pieces that stand on it, and nothing here is a gradient (the author's choice). */
+  .about-card {
+    border-radius: 2.75rem;
+    border: 1px solid #c4c6da;
+    background: #fff;
+    box-shadow: 0 10px 24px -16px rgb(39 40 65 / 0.3);
+    padding: 0.625rem;
+  }
+  .about-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: 2.1rem;
+    background: #e4e5ef;
+  }
+  .about-piece {
+    border: 1px solid #bfc1d8;
+    background: #fff;
+    box-shadow: 0 12px 24px -12px rgb(39 40 65 / 0.35);
+  }
+  .about-ghost {
+    position: absolute;
+    border: 1px solid #cfd1e2;
+    background: #eff0f7;
+  }
+  .about-ring {
+    border: 1px solid #cfd1e2;
+  }
+  /* the disc cuts a gap out of the pieces under it */
+  .about-disc {
+    box-shadow:
+      0 0 0 7px #e4e5ef,
+      0 18px 30px -8px rgb(39 40 65 / 0.5);
+  }
+
+  /* a photo that stands in a headline like a word (UseCases.tsx), a little taller than the capitals */
+  .about-photo {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    width: 2.05em;
+    height: 0.94em;
+    margin-inline: 0.04em;
+    border-radius: 0.47em;
+    vertical-align: -0.12em;
+  }
+
+  /* a word being written: it comes in from a soft blur (TranslateArt.tsx). Without motion it is simply there */
+  .about-word {
+    display: inline-block;
+    white-space: pre;
+  }
+
+  /* three things that take turns in one place. Without motion only the first shows */
+  .about-turn {
+    display: grid;
+    justify-items: center;
+  }
+  .about-turn > * {
+    grid-area: 1 / 1;
+  }
+  .about-turn > :not(:first-child) {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .about-turn > * {
+      animation: about-turn 12s var(--ease-out-soft) infinite;
+    }
+    .about-turn > :nth-child(2) {
+      animation-delay: -8s;
+    }
+    .about-turn > :nth-child(3) {
+      animation-delay: -4s;
+    }
+    .about-light {
+      animation: about-light 9s linear infinite;
+    }
+    .about-word {
+      animation: about-word 0.55s var(--ease-out-soft) both;
+    }
+  }
+
+  /* The photos follow the whole headline: their own line hides what overflows, so view() would follow that instead */
+  .about-made-for {
+    view-timeline: --made-for;
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .about-photo {
+        animation: about-open linear both;
+        animation-timeline: --made-for;
+        animation-range: entry 80% cover 45%;
+      }
+    }
+  }
+
+  @keyframes about-open {
+    from {
+      clip-path: inset(0 50% round 0.47em);
+    }
+    to {
+      clip-path: inset(0 0% round 0.47em);
+    }
+  }
+  @keyframes about-light {
+    70%,
+    100% {
+      stroke-dashoffset: -1;
+    }
+  }
+  @keyframes about-turn {
+    0% {
+      opacity: 0;
+      transform: translateY(0.4em);
+    }
+    4%,
+    30% {
+      opacity: 1;
+      transform: none;
+    }
+    34%,
+    100% {
+      opacity: 0;
+      transform: translateY(-0.4em);
+    }
+  }
+  @keyframes about-word {
+    from {
+      opacity: 0;
+      filter: blur(4px);
+      translate: 0 0.3em;
+    }
+  }
+}

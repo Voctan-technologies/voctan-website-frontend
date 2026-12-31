@@ -11,6 +11,7 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
  * Scroll reveals for a whole page. Mount it last, after the content.
  * - `[data-reveal]` rises into place, in batches with a small stagger.
  * - `[data-lines]` headlines: each `[data-line]` slides up from behind a mask.
+ * - Inside `[data-quick]` both take about half the time, for a section people come to use, not to read.
  * - `[data-count]` numbers count up from zero.
  * Only the page on screen, not the ones Next keeps hidden (see lib/dom).
  */
@@ -20,25 +21,36 @@ export function Reveals() {
 
     const reveal = onPage("[data-reveal]");
     gsap.set(reveal, { y: 32 });
-    ScrollTrigger.batch(reveal, {
-      start: "top 90%",
-      once: true,
-      onEnter: (els) =>
-        gsap.to(els, { autoAlpha: 1, y: 0, duration: 0.95, ease: "power3.out", stagger: 0.09, overwrite: true }),
-    });
+    const isQuick = (el: Element) => el.closest("[data-quick]") !== null;
+    const rise = (targets: HTMLElement[], start: string, duration: number) => {
+      if (!targets.length) return;
+      ScrollTrigger.batch(targets, {
+        start,
+        once: true,
+        onEnter: (els) =>
+          gsap.to(els, { autoAlpha: 1, y: 0, duration, ease: "power3.out", stagger: 0.09, overwrite: true }),
+      });
+    };
+    rise(
+      reveal.filter((el) => !isQuick(el)),
+      "top 90%",
+      0.95,
+    );
+    rise(reveal.filter(isQuick), "top 98%", 0.45);
 
     onPage("[data-lines]").forEach((el) => {
       if (el.closest("[data-intro]")) return; // the hero plays its own intro
+      const quick = isQuick(el);
       gsap.fromTo(
         el.querySelectorAll("[data-line]"),
         { autoAlpha: 0, yPercent: 110 },
         {
           autoAlpha: 1,
           yPercent: 0,
-          duration: 1.1,
-          stagger: 0.12,
+          duration: quick ? 0.5 : 1.1,
+          stagger: quick ? 0.05 : 0.12,
           ease: "expo.out",
-          scrollTrigger: { trigger: el, start: "top 88%", once: true },
+          scrollTrigger: { trigger: el, start: quick ? "top 96%" : "top 88%", once: true },
         },
       );
     });

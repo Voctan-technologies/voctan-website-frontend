@@ -6,7 +6,7 @@ import { WorkPage } from "@/components/dub/WorkPage";
 
 export const metadata: Metadata = {
   title: "My dubs",
-  description: "Your dubs: progress, the dubbed videos and their subtitles.",
+  description: "Your dubs: progress and the dubbed videos.",
   robots: { index: false, follow: false },
 };
 

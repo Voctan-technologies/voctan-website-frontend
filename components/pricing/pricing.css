@@ -1,0 +1,68 @@
+/* The Pricing page (/pricing). Only what Tailwind classes can't say. */
+
+/* in the components layer, so a utility class on an element still wins */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* what every card of this page stands on: a flat grey with a clear edge, for a white panel to lie in */
+  .plan-shell {
+    background: #e7e8f1;
+    box-shadow: inset 0 0 0 1px #d9dbe8;
+  }
+
+  /* The sliders (Estimate.tsx): `--at` is how far along the value is, from 0 to 1 */
+  .plan-range {
+    --knob: 1.75rem;
+    --track: 8px;
+    --fill: linear-gradient(
+      to right,
+      var(--color-violet-600) calc(var(--knob) / 2 + var(--at) * (100% - var(--knob))),
+      var(--color-violet-100) 0
+    );
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+  }
+
+  .plan-range::-webkit-slider-runnable-track {
+    height: var(--track);
+    border-radius: 999px;
+    background: var(--fill);
+  }
+
+  .plan-range::-moz-range-track {
+    height: var(--track);
+    border-radius: 999px;
+    background: var(--fill);
+  }
+
+  .plan-range::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--knob);
+    height: var(--knob);
+    margin-top: calc((var(--track) - var(--knob)) / 2);
+    border: 7px solid #fff;
+    border-radius: 999px;
+    background: var(--color-violet-600);
+    box-shadow: 0 6px 16px -4px rgb(40 40 80 / 0.45);
+  }
+
+  .plan-range::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--knob);
+    height: var(--knob);
+    border: 7px solid #fff;
+    border-radius: 999px;
+    background: var(--color-violet-600);
+    box-shadow: 0 6px 16px -4px rgb(40 40 80 / 0.45);
+  }
+
+  .plan-range:focus-visible {
+    outline: 2px solid var(--color-violet-400);
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+}

@@ -11,7 +11,9 @@ const policy = (doc: LegalDoc) => ({ url: `${site.url}${doc.path}`, lastModified
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: site.url },
-    { url: `${site.url}/industries` },
+    { url: `${site.url}/solutions` },
+    { url: `${site.url}/pricing` },
+    { url: `${site.url}/about` },
     { url: `${site.url}/contact` },
     policy(PRIVACY_POLICY),
     policy(TERMS_OF_USE),

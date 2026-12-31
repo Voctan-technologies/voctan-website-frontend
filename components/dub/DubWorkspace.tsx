@@ -1,12 +1,16 @@
 "use client";
 
-import { LoaderCircle, Upload, X } from "lucide-react";
+import { Upload, X } from "lucide-react";
+import { TalkBars } from "@/components/site/LogoMotion";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { Reveals } from "@/components/motion/Reveals";
 import { Title } from "@/components/ui/Section";
 import { ApiError, createJob, uploadVideo } from "@/lib/api";
+import { errorMessage } from "@/lib/api-error";
 import { jobHref } from "@/lib/site";
+import { TextLink } from "./auth/shared";
 import { fmtBytes } from "./format";
 import { NewDubForm, type DubRequest } from "./NewDubForm";
 import { useSession } from "./Session";
@@ -24,6 +28,8 @@ export function DubWorkspace() {
   const { refresh } = useSession();
   const [sending, setSending] = useState<Sending | null>(null);
   const [error, setError] = useState("");
+  /** a bigger plan would allow this dub */
+  const [canUpgrade, setCanUpgrade] = useState(false);
   const abort = useRef<AbortController | null>(null);
   /** a dub started from this form, and the page went on to it */
   const started = useRef(false);
@@ -49,6 +55,7 @@ export function DubWorkspace() {
 
   const begin = async (req: DubRequest) => {
     setError("");
+    setCanUpgrade(false);
     const ctrl = new AbortController();
     abort.current = ctrl;
     setSending({ file: req.file, progress: 0, phase: "upload" });
@@ -65,6 +72,7 @@ export function DubWorkspace() {
         targetLangs: req.langs,
         ownsVideo: true,
         voice: req.voice,
+        speakers: req.speakers || undefined,
         glossary: req.glossary.length ? req.glossary : undefined,
       });
       void refresh(); // credits are now held
@@ -76,8 +84,9 @@ export function DubWorkspace() {
       if (err instanceof ApiError) {
         if (err.code === "UNAUTHENTICATED") return; // the session sends them to sign in
         setError(
-          err.code === "INTERNAL" && err.requestId ? `${err.message} (reference ${err.requestId})` : err.message,
+          err.code === "INTERNAL" && err.requestId ? `${err.message} (reference ${err.requestId})` : errorMessage(err),
         );
+        setCanUpgrade((err.code === "PLAN_LIMIT" || err.code === "VIDEO_TOO_LONG") && Boolean(err.details.upgradeTo));
       } else setError("The dub could not start. Please try again.");
       // the form keeps what was picked, so they can fix it and try again
     }
@@ -95,8 +104,8 @@ export function DubWorkspace() {
       {!sending ? (
         <header className="mb-8 sm:mb-10">
           <Title as="h1" lines={["Dub your", "video."]} className="text-hero text-ink" />
-          <p data-reveal className="mt-5 max-w-[520px] text-intro text-pretty text-ink-soft">
-            Upload a video and pick the languages. You get one dubbed video and one subtitle file for each.
+          <p data-reveal className="mt-5 max-w-[32.5rem] text-intro text-pretty text-ink-soft">
+            Upload a video and pick the languages. You get one dubbed video for each.
           </p>
         </header>
       ) : null}
@@ -104,20 +113,19 @@ export function DubWorkspace() {
       {error ? (
         <p role="alert" className="mb-5 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700 ring-1 ring-rose-200">
           {error}
+          {canUpgrade ? (
+            <>
+              {" "}
+              <TextLink href="/pricing">See the plans</TextLink>
+            </>
+          ) : null}
         </p>
       ) : null}
 
       {sending ? (
-        <section
-          aria-live="polite"
-          className="mx-auto mt-4 max-w-xl rounded-[28px] border border-line bg-white p-6 shadow-[0_1px_2px_rgb(31_30_38/0.04)] sm:p-8"
-        >
+        <section aria-live="polite" className="card mx-auto mt-4 max-w-xl rounded-[28px] p-6 sm:p-8">
           <span className="grid size-12 place-items-center rounded-2xl bg-violet-400 text-white">
-            {sending.phase === "upload" ? (
-              <Upload aria-hidden className="size-5" />
-            ) : (
-              <LoaderCircle aria-hidden className="size-5 animate-spin" />
-            )}
+            {sending.phase === "upload" ? <Upload aria-hidden className="size-5" /> : <TalkBars h={20} />}
           </span>
           <h1 className="mt-6 h-display text-h4 text-ink">
             {sending.phase === "upload" ? "Uploading" : "Starting your dub"}
@@ -145,14 +153,15 @@ export function DubWorkspace() {
             />
           </div>
           {sending.phase === "upload" ? (
-            <button
-              type="button"
+            <Button
+              variant="ghost-dark"
+              size="sm"
               onClick={stop}
-              className="mt-7 inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-5 text-ui font-medium text-ink transition-colors hover:border-ink/25"
+              lead={<X aria-hidden className="size-4" />}
+              className="mt-7"
             >
-              <X aria-hidden className="size-4" />
               Cancel upload
-            </button>
+            </Button>
           ) : null}
         </section>
       ) : null}

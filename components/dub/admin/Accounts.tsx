@@ -15,17 +15,22 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   adminAddCredits,
   adminCreateUser,
   adminDeleteUser,
+  adminPlans,
   adminSignOutEverywhere,
   adminUpdateUser,
   ApiError,
+  type AccountPlan,
+  type AdminPlans,
   type AdminUser,
+  type PlanId,
   type UserChange,
 } from "@/lib/api";
+import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
 import { useSession } from "../Session";
 import {
@@ -42,23 +47,30 @@ import {
   num,
   Panel,
   quiet,
+  ResultLine,
   Segmented,
   solid,
   Tag,
   when,
   day,
   type Handover,
+  type Result,
 } from "./shared";
+import { hasPlan, PlanPanel } from "./PlanPanel";
 
 /*
   Accounts: add a tester and hand over their sign-in, then find anyone and
-  open their row to give credits, edit details, reset the password, sign them
+  open their row to put them on a plan, give credits, edit details, reset the password, sign them
   out, disable or delete. The API refuses an admin locking themselves out; the
   screen does not offer it either.
 */
 
 const DEFAULT_CREDITS = 120;
 const MAX_CREDITS = 10_000_000;
+
+/** What the sign-in note promises: this account's own limits, not the admin's. An API without plans has one set for all. */
+const limitsOf = (u: Partial<AccountPlan>, forAll: { maxVideoSeconds: number; retentionHours: number }) =>
+  u.limits ? { maxVideoSeconds: u.limits.maxVideoSeconds, retentionHours: u.limits.retentionDays * 24 } : forAll;
 
 type Filter = "all" | "testers" | "admins" | "disabled";
 
@@ -94,6 +106,12 @@ export function Accounts({
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const [note, setNote] = useState<Handover | null>(null);
+  const [plans, setPlans] = useState<AdminPlans | null>(null);
+
+  // No plans (an API older than them): the page works as before, without the plan parts.
+  useEffect(() => {
+    adminPlans().then(setPlans, () => setPlans(null));
+  }, []);
 
   const q = query.trim().toLowerCase();
   const test = FILTERS.find((f) => f.value === filter)!.test;
@@ -110,6 +128,7 @@ export function Accounts({
 
       {adding ? (
         <AddTester
+          plans={plans}
           onClose={onCloseAdd}
           onCreated={(n) => {
             setNote(n);
@@ -189,6 +208,7 @@ export function Accounts({
               <AccountRow
                 key={u.id}
                 u={u}
+                plans={plans}
                 self={u.id === selfId}
                 open={openId === u.id}
                 onToggle={() => setOpenId((o) => (o === u.id ? null : u.id))}
@@ -204,11 +224,20 @@ export function Accounts({
 
 // ---------- add a tester ----------
 
-function AddTester({ onCreated, onClose }: { onCreated: (n: Handover) => void; onClose: () => void }) {
+function AddTester({
+  plans,
+  onCreated,
+  onClose,
+}: {
+  plans: AdminPlans | null;
+  onCreated: (n: Handover) => void;
+  onClose: () => void;
+}) {
   const { me } = useSession();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [credits, setCredits] = useState(String(DEFAULT_CREDITS));
+  const [plan, setPlan] = useState<PlanId>("creator");
   const [maxJobs, setMaxJobs] = useState("1");
   const [label, setLabel] = useState("beta");
   const [busy, setBusy] = useState(false);
@@ -225,16 +254,17 @@ function AddTester({ onCreated, onClose }: { onCreated: (n: Handover) => void; o
     const password = newPassword();
     const mail = email.trim().toLowerCase();
     try {
-      await adminCreateUser({
+      const { user } = await adminCreateUser({
         email: mail,
         password,
         credits: c,
         maxActiveJobs: j,
         role: "user",
+        ...(plans ? { plan } : {}),
         ...(name.trim() ? { name: name.trim() } : {}),
         ...(label.trim() ? { label: label.trim() } : {}),
       });
-      onCreated(handover(mail, password, c, me.limits));
+      onCreated(handover(mail, password, c, limitsOf(user, me.limits)));
     } catch (err) {
       setError(
         err instanceof ApiError && err.code === "CONFLICT"
@@ -304,6 +334,17 @@ function AddTester({ onCreated, onClose }: { onCreated: (n: Handover) => void; o
         <Field label="Label" hint="a group">
           <input value={label} maxLength={100} onChange={(e) => setLabel(e.target.value)} className={field} />
         </Field>
+        {plans ? (
+          <Field label="Plan" hint="no end date">
+            <Select<PlanId>
+              label="Plan"
+              value={plan}
+              onChange={setPlan}
+              options={plans.items.map((p) => ({ value: p.id, label: p.name }))}
+              className={field}
+            />
+          </Field>
+        ) : null}
       </div>
 
       {error ? (
@@ -360,12 +401,14 @@ function Cell({ label, children, className }: { label: string; children: ReactNo
 
 function AccountRow({
   u,
+  plans,
   self,
   open,
   onToggle,
   reload,
 }: {
   u: AdminUser;
+  plans: AdminPlans | null;
   self: boolean;
   open: boolean;
   onToggle: () => void;
@@ -392,6 +435,8 @@ function AccountRow({
               </span>
               {self ? <Tag tone="violet">You</Tag> : null}
               {u.role === "admin" ? <Tag tone="ink">Admin</Tag> : null}
+              {u.plan && u.role !== "admin" ? <Tag tone="violet">{u.plan.name}</Tag> : null}
+              {u.endedPlan ? <Tag tone="rose">{u.endedPlan.name} ended</Tag> : null}
               {u.label ? <Tag>{u.label}</Tag> : null}
               {u.disabled ? <Tag tone="rose">Disabled</Tag> : null}
             </div>
@@ -426,36 +471,34 @@ function AccountRow({
         />
       </button>
 
-      {open ? <Manage u={u} self={self} reload={reload} /> : null}
+      {open ? <Manage u={u} plans={plans} self={self} reload={reload} /> : null}
     </li>
   );
 }
 
-function Manage({ u, self, reload }: { u: AdminUser; self: boolean; reload: () => Promise<void> }) {
+function Manage({
+  u,
+  plans,
+  self,
+  reload,
+}: {
+  u: AdminUser;
+  plans: AdminPlans | null;
+  self: boolean;
+  reload: () => Promise<void>;
+}) {
   const [note, setNote] = useState<Handover | null>(null);
   return (
     <div className="border-t border-ink/[0.06] bg-sunken/50 px-3 pt-3 pb-4 sm:px-6 sm:pb-6">
+      {plans && hasPlan(u) ? <PlanPanel u={u} plans={plans} reload={reload} /> : null}
       <div className="grid gap-3 lg:grid-cols-3">
         <CreditsPanel u={u} reload={reload} />
-        <DetailsPanel u={u} reload={reload} />
+        {/* a new plan can change "at once": start the form again, so Save does not put the old number back */}
+        <DetailsPanel key={`${u.plan?.id} ${u.plan?.endsAt}`} u={u} reload={reload} />
         <AccessPanel u={u} self={self} reload={reload} onHandover={setNote} />
       </div>
       {note ? <HandoverCard note={note} onClose={() => setNote(null)} className="mt-3" /> : null}
     </div>
-  );
-}
-
-type Result = { ok: boolean; text: string } | null;
-
-function ResultLine({ result }: { result: Result }) {
-  if (!result) return null;
-  return (
-    <p
-      role={result.ok ? "status" : "alert"}
-      className={cn("mt-3 text-sm", result.ok ? "text-violet-800" : "text-rose-700")}
-    >
-      {result.text}
-    </p>
   );
 }
 
@@ -620,6 +663,8 @@ function DetailsPanel({ u, reload }: { u: AdminUser; reload: () => Promise<void>
           <Field label="At once">
             <input
               inputMode="numeric"
+              // an ended plan: the account counts as Free, so its own number does nothing
+              disabled={Boolean(u.endedPlan)}
               value={maxJobs}
               onChange={(e) => setMaxJobs(e.target.value)}
               className={cn(field, "font-mono tabular-nums")}
@@ -677,7 +722,7 @@ function AccessPanel({
     void run(
       async () => {
         await adminUpdateUser(u.id, { password });
-        onHandover(handover(u.email, password, null, me.limits));
+        onHandover(handover(u.email, password, null, limitsOf(u, me.limits)));
       },
       "New password set. They were signed out everywhere; send them the note below.",
       "The password could not be changed.",

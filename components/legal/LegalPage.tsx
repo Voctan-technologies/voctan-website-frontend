@@ -43,7 +43,7 @@ export function LegalPage({ doc, related }: { doc: LegalDoc; related: { label: s
         <section id="top" className="gutter pt-32 pb-12 lg:pt-40 lg:pb-16">
           <div className="mx-auto max-w-page">
             <Title as="h1" lines={[doc.title]} className="text-h1 text-ink" />
-            <p data-reveal className="mt-6 max-w-[560px] text-intro text-pretty text-ink-soft">
+            <p data-reveal className="mt-6 max-w-[35rem] text-intro text-pretty text-ink-soft">
               {doc.summary}
             </p>
 
@@ -58,14 +58,14 @@ export function LegalPage({ doc, related }: { doc: LegalDoc; related: { label: s
 
             <div data-reveal className="mt-9 flex flex-wrap items-center gap-3">
               {doc.pdf && (
-                <a
+                <ButtonLink
                   href={doc.pdf}
                   download
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-ink/15 px-5 text-ui font-medium text-ink transition-colors hover:bg-ink/5"
+                  variant="ghost-dark"
+                  lead={<Download aria-hidden className="size-4" />}
                 >
-                  <Download aria-hidden className="size-4" />
                   Download PDF
-                </a>
+                </ButtonLink>
               )}
               <SiteLink
                 href={related.href}
@@ -82,7 +82,7 @@ export function LegalPage({ doc, related }: { doc: LegalDoc; related: { label: s
           <div className="mx-auto grid max-w-page gap-10 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-20">
             <LegalToc items={doc.sections.map(({ id, title }) => ({ id, title }))} />
 
-            <article className="max-w-[760px] min-w-0 text-base">
+            <article className="max-w-[47.5rem] min-w-0 text-base">
               {doc.intro.length ? (
                 <div className="space-y-6">
                   {doc.intro.map((b, i) => (
@@ -115,7 +115,7 @@ export function LegalPage({ doc, related }: { doc: LegalDoc; related: { label: s
                 </section>
               ))}
 
-              <div className="mt-16 flex flex-col gap-6 rounded-[28px] border border-white bg-white/80 p-6 shadow-soft backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between sm:p-8">
+              <div className="card mt-16 flex flex-col gap-6 rounded-[28px] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-8">
                 <div>
                   <p className="h-display text-title text-ink">Have a question?</p>
                   <p className="mt-2 max-w-sm leading-relaxed text-muted">

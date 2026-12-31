@@ -1,10 +1,12 @@
 "use client";
 
-import { LoaderCircle, RefreshCw, WifiOff } from "lucide-react";
+import { RefreshCw, WifiOff } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
 import { ApiError, AUTH_LOST, getLanguages, getMe, type Languages, type Me } from "@/lib/api";
 import { loginHref } from "@/lib/site";
+import { ErrorState, LoadingState } from "./States";
 
 type Session = {
   me: Me;
@@ -83,28 +85,19 @@ export function SessionProvider({ children, frame }: { children: ReactNode; fram
         value ? (
           children
         ) : failed ? (
-          <div className="mx-auto flex max-w-md flex-col items-center px-4 py-24 text-center">
-            <span className="grid size-12 place-items-center rounded-2xl bg-white text-ink-soft ring-1 ring-ink/10">
-              <WifiOff aria-hidden className="size-5" />
-            </span>
-            <h1 className="mt-5 text-title font-semibold text-ink">The dubbing service is not answering</h1>
-            <p className="mt-2 text-base leading-relaxed text-muted">
-              Check your connection. If it keeps happening, the service may be down for a moment.
-            </p>
-            <button
-              type="button"
-              onClick={load}
-              className="btn-charcoal mt-6 inline-flex h-11 items-center gap-2 rounded-full px-5 text-ui font-medium"
-            >
-              <RefreshCw aria-hidden className="size-4" />
-              Try again
-            </button>
-          </div>
+          <ErrorState
+            icon={WifiOff}
+            title="The dubbing service is not answering"
+            body="Check your connection. If it keeps happening, the service may be down for a moment."
+            action={
+              <Button onClick={load} lead={<RefreshCw aria-hidden className="size-4" />}>
+                Try again
+              </Button>
+            }
+            className="py-20"
+          />
         ) : (
-          <div role="status" className="flex items-center justify-center gap-2.5 py-32 text-sm text-muted">
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-            Opening your workspace
-          </div>
+          <LoadingState label="Opening your workspace" look="word" className="py-24" />
         ),
       )}
     </Ctx.Provider>

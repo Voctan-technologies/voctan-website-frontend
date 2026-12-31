@@ -193,6 +193,21 @@ export function Empty({ icon: Icon, title, children }: { icon: LucideIcon; title
   );
 }
 
+export type Result = { ok: boolean; text: string } | null;
+
+/** How a panel's last action went, under its button. */
+export function ResultLine({ result }: { result: Result }) {
+  if (!result) return null;
+  return (
+    <p
+      role={result.ok ? "status" : "alert"}
+      className={cn("mt-3 text-sm", result.ok ? "text-violet-800" : "text-rose-700")}
+    >
+      {result.text}
+    </p>
+  );
+}
+
 /** A white block inside an opened row: a title, then its controls. */
 export function Panel({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (

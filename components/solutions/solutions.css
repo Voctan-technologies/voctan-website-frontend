@@ -1,0 +1,366 @@
+/* The Solutions page (/solutions). Only what Tailwind classes can't say; everything here starts with `use-` or `demo-`. */
+
+/* in the components layer, so a utility class on an element still wins */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* ---------------------------------------------------------------
+     Hero: two tilted screens. They lie on a plane, run off the right edge and fade out at the bottom.
+  ---------------------------------------------------------------- */
+  .use-stage {
+    perspective: 150rem;
+    --melt: linear-gradient(to bottom, #000 62%, rgb(0 0 0 / 0.72) 74%, rgb(0 0 0 / 0.26) 87%, transparent 99%);
+    -webkit-mask-image: var(--melt);
+    mask-image: var(--melt);
+  }
+
+  .use-board {
+    transform: rotateX(34deg) rotateY(10deg) rotateZ(-15deg);
+    transform-origin: 0 0;
+    transform-style: preserve-3d;
+  }
+
+  /* Light comes from the top right. Each shadow has three parts: a thin edge, a close one and a wide soft one. */
+  .use-screen {
+    box-shadow:
+      0 0 0 1px rgb(40 40 80 / 0.08),
+      -8px 14px 28px -6px rgb(35 32 75 / 0.22),
+      -36px 60px 110px -16px rgb(35 32 75 / 0.38);
+  }
+
+  .use-screen-back {
+    transform: translate3d(-6.5%, -11.5%, 0);
+  }
+
+  /* lifted higher, so its shadow is wider and also falls on the back screen */
+  .use-screen-front {
+    transform: translateZ(3rem);
+    box-shadow:
+      0 0 0 1px rgb(40 40 80 / 0.08),
+      0 -3px 10px rgb(35 32 75 / 0.2),
+      0 -8px 38px rgb(35 32 75 / 0.32),
+      -44px 70px 130px -10px rgb(35 32 75 / 0.5);
+  }
+
+  /* once, on load: the back screen slides out from under the front one */
+  @media (prefers-reduced-motion: no-preference) {
+    .use-screen-back {
+      animation: use-slide-out 1.4s 0.35s var(--ease-out-soft) backwards;
+    }
+  }
+
+  @keyframes use-slide-out {
+    from {
+      transform: translate3d(-0.5%, -1%, 0);
+    }
+  }
+
+  /* ---------------------------------------------------------------
+     How it works: one voice goes into the wheel and ten come out. `--r` is the wheel's radius, and everything is
+     measured from its centre. `data-step` on the picture is the step it shows, 0 to 3.
+  ---------------------------------------------------------------- */
+  .use-voices {
+    --r: min(36vw, 34svh, 15rem);
+    --slow: 0.7s var(--ease-out-soft);
+    @media (width >= 64rem) {
+      --r: min(30svh, 23vw, 23rem);
+    }
+  }
+
+  /* 1, Listen: the sentence that goes in is heard; while it is translated and spoken it steps back */
+  .use-voice-in {
+    transition: opacity var(--slow);
+  }
+
+  .use-voices:is([data-step="1"], [data-step="2"]) .use-voice-in {
+    opacity: 0.45;
+  }
+
+  /* 2, Speak: a line runs out to each language, one after another */
+  .use-line {
+    stroke-dasharray: 1 1.1;
+    stroke-dashoffset: 1.05;
+    transition: stroke-dashoffset 0.4s;
+  }
+
+  .use-voice-out {
+    opacity: 0.45;
+    translate: var(--late-x, 0) var(--late-y, 0);
+    transition:
+      opacity 0.4s,
+      translate 1s var(--ease-out-soft);
+  }
+
+  .use-voices:is([data-step="2"], [data-step="3"]) .use-line {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s calc(var(--i) * 0.09s) var(--ease-out-soft);
+  }
+
+  .use-voices:is([data-step="2"], [data-step="3"]) .use-voice-out {
+    opacity: 1;
+    transition:
+      opacity 0.5s calc(var(--i) * 0.09s + 0.5s),
+      translate 1s var(--ease-out-soft);
+  }
+
+  /* 3, Sync: some voices came late; now they all stand in line */
+  .use-voices[data-step="3"] .use-voice-out {
+    translate: 0 0;
+  }
+
+  /* voices that are not being heard yet rest */
+  .use-voices:is([data-step="0"], [data-step="1"]) .use-voice-out .eq-bar {
+    animation-play-state: paused;
+  }
+
+  /* The steps under it stand on a curve that follows the wheel: `--bow` is how far the middle two are from the outer
+     two. The curve is a parabola through the four dots, so its own depth is 9/8 of that. */
+  .use-turns {
+    --bow: 1.25rem;
+    --dot: 2.75rem;
+    @media (width >= 48rem) {
+      --bow: 2.5rem;
+    }
+  }
+
+  .use-turn-place:is(:nth-child(2), :nth-child(3)) {
+    padding-left: var(--bow);
+    @media (width >= 48rem) {
+      padding-block: var(--bow) 0;
+      padding-left: 0;
+    }
+  }
+
+  .use-turns-line {
+    position: absolute;
+    top: calc(var(--dot) / 2);
+    left: calc(var(--dot) / 2);
+    width: calc(var(--bow) * 9 / 8);
+    height: 75%;
+    stroke: rgb(255 255 255 / 0.2);
+    stroke-width: 2;
+    @media (width >= 48rem) {
+      left: 12.5%;
+      width: 75%;
+      height: calc(var(--bow) * 9 / 8);
+    }
+  }
+
+  .use-turns-line-full {
+    --rest: calc((1 - var(--filled)) * 100%);
+    stroke: var(--color-violet-300);
+    clip-path: inset(-4px -4px var(--rest) -4px);
+    transition: clip-path var(--turn) linear;
+    @media (width >= 48rem) {
+      clip-path: inset(-4px var(--rest) -4px -4px);
+    }
+  }
+
+  .use-turn {
+    color: rgb(255 255 255 / 0.66);
+    transition: color 0.4s;
+  }
+
+  .use-turn:is([data-state="on"], [data-state="whole"]) {
+    color: #fff;
+  }
+
+  /* solid, because the curve runs behind it */
+  .use-turn-dot {
+    background: #4a4957;
+    color: #fff;
+    transition:
+      background-color 0.4s,
+      color 0.4s,
+      box-shadow 0.4s;
+  }
+
+  .use-turn:is([data-state="done"], [data-state="whole"]) .use-turn-dot {
+    background: var(--color-violet-600);
+  }
+
+  .use-turn[data-state="on"] .use-turn-dot {
+    background: #fff;
+    color: var(--color-ink);
+    box-shadow: 0 0 0 6px rgb(255 255 255 / 0.14);
+  }
+
+  /* ---------------------------------------------------------------
+     Products: the logo's three voice bars, and the one you pick opens
+  ---------------------------------------------------------------- */
+  .use-ways {
+    --closed: 5.25rem;
+    --gap: 0.875rem;
+    --height: 34rem;
+    container-type: inline-size;
+    @media (width >= 64rem) {
+      --closed: clamp(7.5rem, 10vw, 10rem);
+      --gap: 1.25rem;
+      --height: 33rem;
+    }
+  }
+
+  .use-ways > ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    @media (width >= 64rem) {
+      height: var(--height);
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+
+  .use-way {
+    --move: 0.85s cubic-bezier(0.6, 0, 0.15, 1);
+    position: relative;
+    overflow: hidden;
+    flex: none;
+    height: var(--closed);
+    border-radius: calc(var(--closed) / 2);
+    transition:
+      height var(--move),
+      width var(--move),
+      border-radius var(--move);
+    @media (width >= 64rem) {
+      width: var(--closed);
+      height: var(--rest);
+    }
+  }
+
+  .use-way[data-open="true"] {
+    height: var(--height);
+    border-radius: 2.5rem;
+    @media (width >= 64rem) {
+      width: calc(100cqw - 2 * var(--closed) - 2 * var(--gap));
+      border-radius: 3.5rem;
+    }
+  }
+
+  /* what is inside keeps its open size all the time, so words never re-wrap while a bar opens */
+  .use-way-inside {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100cqw;
+    height: var(--height);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.25s,
+      visibility 0s 0.25s;
+    @media (width >= 64rem) {
+      width: calc(100cqw - 2 * var(--closed) - 2 * var(--gap));
+    }
+  }
+
+  .use-way[data-open="true"] .use-way-inside {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.5s 0.4s;
+  }
+
+  .use-way-name {
+    transition: opacity 0.35s 0.35s;
+  }
+
+  .use-way[data-open="true"] .use-way-name {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  /* the picture: its corners share a centre with the bar's, 0.75rem further in */
+  .use-scene {
+    border-radius: 1.75rem;
+    @media (width >= 64rem) {
+      border-radius: 2.75rem;
+    }
+  }
+
+  /* once the bar is open, the lines run out and what they lead to arrives, one after another */
+  .use-parting {
+    clip-path: inset(-4px 100% -4px 0);
+  }
+
+  .use-arrives {
+    opacity: 0;
+    scale: 0.94;
+  }
+
+  .use-way[data-open="true"] .use-parting {
+    clip-path: inset(-4px 0 -4px 0);
+    transition: clip-path 0.6s 0.7s var(--ease-out-soft);
+  }
+
+  .use-way[data-open="true"] .use-arrives {
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity 0.4s calc(1.1s + var(--i) * 0.16s),
+      scale 0.6s calc(1.1s + var(--i) * 0.16s) var(--ease-out-soft);
+  }
+
+  /* ---------------------------------------------------------------
+     Voctan Studio at work (StudioDemo.tsx): the app in a window over a
+     quiet, grainy photo, a cursor walking through it. By Jiya.
+  ---------------------------------------------------------------- */
+  .demo-side {
+    background:
+      radial-gradient(70% 90% at 85% 0%, rgb(150 154 220 / 0.26), transparent 62%),
+      linear-gradient(160deg, #3a3944 0%, #2d2c35 46%, #25242c 100%);
+  }
+  .demo-backdrop {
+    filter: grayscale(0.9) contrast(0.9) brightness(1.08);
+    opacity: 0.55;
+  }
+  /* film grain, so the photo reads as a backdrop and not a subject */
+  .demo-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    mix-blend-mode: multiply;
+    opacity: 0.35;
+  }
+  .demo-in {
+    animation: demo-in 420ms var(--ease-out-soft) both;
+  }
+  @keyframes demo-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  .demo-cursor {
+    z-index: 10;
+    pointer-events: none;
+    transition:
+      left 700ms cubic-bezier(0.65, 0, 0.35, 1),
+      top 700ms cubic-bezier(0.65, 0, 0.35, 1),
+      opacity 300ms ease,
+      scale 150ms ease;
+  }
+  /* the steps on their curve: `--bow` is how far the middle one stands out */
+  .demo-steps {
+    --bow: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    .demo-steps {
+      --bow: 2.25rem;
+    }
+  }
+  .demo-step:nth-of-type(2) {
+    padding-left: var(--bow);
+  }
+  /* from the middle of the first round sign (3rem wide) to the middle of the last */
+  .demo-line {
+    position: absolute;
+    top: calc(100% / 6);
+    left: 1.5rem;
+    width: var(--bow);
+    height: calc(100% * 2 / 3);
+    overflow: visible;
+    transition: clip-path 0.7s var(--ease-out-soft);
+  }
+  .demo-line path {
+    stroke-width: 3;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+}

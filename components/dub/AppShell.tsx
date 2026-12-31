@@ -1,18 +1,34 @@
 "use client";
 
-import { ArrowLeft, BookA, Clapperboard, Library, LogOut, Mic, Plus, ShieldCheck, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  BookA,
+  Clapperboard,
+  Library,
+  LogOut,
+  Mic,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  ShieldCheck,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { Wordmark } from "@/components/site/Logo";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ButtonLink } from "@/components/ui/Button";
+import { Mark, Wordmark } from "@/components/site/Logo";
 import { logout } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { adminHref, dubHref, jobsHref, loginPath } from "@/lib/site";
+import { hasConsent, PREFS_KEY } from "@/lib/consent";
+import { accountHref, adminHref, dubHref, jobsHref, loginPath } from "@/lib/site";
 import { SessionProvider, useMaybeSession } from "./Session";
 
 /*
   The workspace frame for the product pages: a soft charcoal sidebar with the
   tools, your credits and your account, and the work area on the light page.
+  It folds to a slim rail of icons.
   On phones the sidebar becomes a slim bar on top. It also holds the session
   (components/dub/Session), so every page inside knows who is signed in.
 */
@@ -22,6 +38,7 @@ const TOOLS: { label: string; icon: LucideIcon; href?: string }[] = [
   { label: "My dubs", icon: Library, href: jobsHref },
   { label: "Voices", icon: Mic },
   { label: "Glossary", icon: BookA },
+  { label: "Account", icon: UserRound, href: accountHref },
 ];
 
 /** Only admins see this one (the API refuses everyone else anyway). */
@@ -31,6 +48,45 @@ function useTools() {
   const session = useMaybeSession();
   return session?.me.user.role === "admin" ? [...TOOLS, ADMIN_TOOL] : TOOLS;
 }
+
+/*
+  Folded or not. Every page brings its own frame, so this lives outside React and stays the same from page to page.
+  It is remembered for the next visit only if the visitor allows Functional storage.
+*/
+let isFolded: boolean | null = null;
+const readFold = () => {
+  if (isFolded === null) {
+    try {
+      isFolded =
+        hasConsent("functional") &&
+        JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? "{}")?.isSidebarFolded === true;
+    } catch {
+      isFolded = false;
+    }
+  }
+  return isFolded;
+};
+const watchers = new Set<() => void>();
+const watchFold = (fn: () => void) => {
+  watchers.add(fn);
+  return () => {
+    watchers.delete(fn);
+  };
+};
+const toggleFold = () => {
+  isFolded = !readFold();
+  try {
+    if (hasConsent("functional")) window.localStorage.setItem(PREFS_KEY, JSON.stringify({ isSidebarFolded: isFolded }));
+  } catch {
+    // storage blocked: it still folds, and is forgotten on reload
+  }
+  watchers.forEach((fn) => fn());
+};
+const useIsFolded = () => useSyncExternalStore(watchFold, readFold, () => false);
+
+/** Text in the sidebar that fades when it folds. It stays there for screen readers. */
+const fade = (isHidden: boolean) =>
+  cn("whitespace-nowrap transition-opacity duration-200", isHidden ? "opacity-0" : "opacity-100 delay-100");
 
 function Soon() {
   return (
@@ -57,36 +113,51 @@ function useSignOut() {
   };
 }
 
-function Credits() {
+function Credits({ isFolded }: { isFolded: boolean }) {
   const session = useMaybeSession();
   const balance = session?.me.credits.balance;
+  const amount = balance === undefined ? "…" : balance.toLocaleString("en-IN");
+  if (isFolded)
+    return (
+      <p
+        title={`${amount} credits. 1 credit is 1 second of video in one language.`}
+        className="rounded-2xl bg-white/[0.06] py-2.5 text-center font-mono text-[11px] text-white tabular-nums ring-1 ring-white/8"
+      >
+        {amount}
+        <span className="sr-only"> credits</span>
+      </p>
+    );
   return (
-    <div className="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/8">
+    <div className="w-[228px] rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/8">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-caption font-medium text-white">Credits</p>
-        <p className="font-mono text-title leading-none text-white tabular-nums">
-          {balance === undefined ? "…" : balance.toLocaleString("en-IN")}
-        </p>
+        <p className="font-mono text-title leading-none text-white tabular-nums">{amount}</p>
       </div>
       <p className="mt-2 text-caption leading-relaxed text-white/55">1 credit is 1 second of video in one language.</p>
     </div>
   );
 }
 
-function Account() {
+function Account({ isFolded }: { isFolded: boolean }) {
   const session = useMaybeSession();
   const { busy, signOut } = useSignOut();
   if (!session) return null;
   const { user } = session.me;
+  const name = user.name || user.email.split("@")[0];
   return (
-    <div className="flex items-center gap-3 px-1">
-      <span className="grid size-9 flex-none place-items-center rounded-full bg-white/12 text-sm font-semibold text-white uppercase">
+    <div className={cn("flex items-center gap-3", isFolded ? "flex-col" : "w-[228px] px-1")}>
+      <span
+        title={isFolded ? `${name}, ${user.email}` : undefined}
+        className="grid size-9 flex-none place-items-center rounded-full bg-white/12 text-sm font-semibold text-white uppercase"
+      >
         {(user.name || user.email).slice(0, 1)}
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-white">{user.name || user.email.split("@")[0]}</p>
-        <p className="truncate text-caption text-white/50">{user.email}</p>
-      </div>
+      {isFolded ? null : (
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-white">{name}</p>
+          <p className="truncate text-caption text-white/50">{user.email}</p>
+        </div>
+      )}
       <button
         type="button"
         onClick={signOut}
@@ -101,69 +172,106 @@ function Account() {
   );
 }
 
-function Sidebar() {
+function Sidebar({ isFolded }: { isFolded: boolean }) {
   const path = usePathname();
   const tools = useTools();
+  // Next keeps the last page in the document, hidden, so a fixed id would be there twice
+  const id = useId();
+  // 44 px is what the folded sidebar has inside its padding, so an icon stands in the same place in both
+  const item = "flex h-[44px] items-center gap-3 px-[13px] text-ui transition-[background-color,color,border-radius]";
   return (
-    <div className="hidden bg-[#25242c] lg:block">
+    <div className="graphite hidden bg-[#25242c] lg:block">
       {/* the column keeps the gradient's last tone, so the sidebar never ends early on a long page */}
-      <aside className="charcoal sticky top-0 flex h-dvh flex-col px-4 pt-6 pb-5">
-        <Link href="/" aria-label="Voctan home" className="px-3 text-white">
-          <Wordmark className="h-[18px] w-auto" />
-        </Link>
+      <aside
+        id={id}
+        data-sidebar
+        className="charcoal sticky top-0 flex h-dvh flex-col overflow-x-hidden overflow-y-auto px-[14px] pt-6 pb-5 [scrollbar-width:none]"
+      >
+        <div className={cn("flex items-center", isFolded ? "flex-col gap-4" : "justify-between pl-3")}>
+          <Link href="/" aria-label="Voctan home" className="text-white">
+            {isFolded ? <Mark className="block w-7" /> : <Wordmark className="block h-[18px] w-auto" />}
+          </Link>
+          <button
+            type="button"
+            onClick={toggleFold}
+            aria-expanded={!isFolded}
+            aria-controls={id}
+            aria-label={isFolded ? "Open the sidebar" : "Fold the sidebar"}
+            title={isFolded ? "Open the sidebar" : "Fold the sidebar"}
+            className="grid size-[44px] flex-none place-items-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            {isFolded ? (
+              <PanelLeftOpen aria-hidden className="size-[18px]" />
+            ) : (
+              <PanelLeftClose aria-hidden className="size-[18px]" />
+            )}
+          </button>
+        </div>
 
-        <Link
-          href={dubHref}
-          className="mt-8 flex h-11 items-center gap-2 rounded-full bg-white pr-4 pl-1.5 text-ui font-medium text-ink transition-transform hover:-translate-y-px"
-        >
-          <span className="grid size-8 place-items-center rounded-full bg-charcoal text-white">
-            <Plus aria-hidden className="size-4" />
-          </span>
-          New dub
-        </Link>
+        {/* folded, the first tool below does the same */}
+        {isFolded ? null : (
+          <ButtonLink
+            href={dubHref}
+            variant="light"
+            size="sm"
+            arrow
+            wide
+            icon={<Plus aria-hidden strokeWidth={2.5} className="size-4" />}
+            className="mt-6 w-[228px] flex-none"
+          >
+            New dub
+          </ButtonLink>
+        )}
 
-        <nav aria-label="Workspace" className="mt-7">
-          <ul className="space-y-1">
-            {tools.map((t) => (
-              <li key={t.label}>
-                {t.href ? (
-                  <Link
-                    href={t.href}
-                    aria-current={path === t.href ? "page" : undefined}
-                    className={cn(
-                      "flex h-10 items-center gap-3 rounded-xl px-3 text-ui transition-colors",
-                      path === t.href
-                        ? "bg-white/10 text-white"
-                        : "text-white/70 hover:bg-white/[0.06] hover:text-white",
-                    )}
-                  >
-                    <t.icon aria-hidden className="size-[18px]" />
-                    {t.label}
-                  </Link>
-                ) : (
-                  <span
-                    aria-disabled
-                    className="flex h-10 cursor-default items-center gap-3 rounded-xl px-3 text-ui text-white/50"
-                  >
-                    <t.icon aria-hidden className="size-[18px]" />
-                    {t.label}
-                    <Soon />
-                  </span>
-                )}
-              </li>
-            ))}
+        <nav aria-label="Workspace" className={isFolded ? "mt-4" : "mt-6"}>
+          <ul className={isFolded ? "space-y-2" : "space-y-0.5"}>
+            {tools.map((t) => {
+              const inside = (
+                <>
+                  <t.icon aria-hidden className="size-[18px] flex-none" />
+                  <span className={fade(isFolded)}>{t.label}</span>
+                </>
+              );
+              return (
+                <li key={t.label} title={isFolded ? (t.href ? t.label : `${t.label}, soon`) : undefined}>
+                  {t.href ? (
+                    <Link
+                      href={t.href}
+                      aria-current={path === t.href ? "page" : undefined}
+                      className={cn(
+                        item,
+                        isFolded ? "overflow-hidden rounded-[22px]" : "rounded-xl",
+                        path !== t.href
+                          ? "text-white/70 hover:bg-white/[0.06] hover:text-white"
+                          : isFolded
+                            ? "bg-white text-ink"
+                            : "bg-white/10 text-white",
+                      )}
+                    >
+                      {inside}
+                    </Link>
+                  ) : (
+                    <span aria-disabled className={cn(item, "cursor-default overflow-hidden text-white/50")}>
+                      {inside}
+                      {isFolded ? null : <Soon />}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </nav>
 
-        <div className="mt-auto space-y-4">
-          <Credits />
-          <Account />
+        <div className="mt-auto space-y-4 pt-6">
+          <Credits isFolded={isFolded} />
+          <Account isFolded={isFolded} />
           <Link
             href="/"
-            className="flex items-center gap-2 px-3 text-sm text-white/55 transition-colors hover:text-white"
+            title={isFolded ? "Back to voctan.com" : undefined}
+            className="flex items-center gap-2 px-[14px] text-sm text-white/55 transition-colors hover:text-white"
           >
-            <ArrowLeft aria-hidden className="size-4" />
-            Back to voctan.com
+            <ArrowLeft aria-hidden className="size-4 flex-none" />
+            <span className={fade(isFolded)}>Back to voctan.com</span>
           </Link>
         </div>
       </aside>
@@ -178,12 +286,12 @@ function TopBar() {
   const tools = useTools();
   const { busy, signOut } = useSignOut();
   return (
-    <div className="charcoal sticky top-0 z-40 flex h-14 items-center gap-2 px-4 lg:hidden">
+    <div className="charcoal sticky top-0 z-40 flex h-14 items-center gap-0.5 px-4 sm:gap-2 lg:hidden">
       <Link href="/" aria-label="Voctan home" className="mr-auto text-white">
         <Wordmark className="h-4 w-auto" />
       </Link>
       {session ? (
-        <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono text-caption text-white tabular-nums">
+        <span className="mr-1 rounded-full bg-white/10 px-2.5 py-1 font-mono text-caption whitespace-nowrap text-white tabular-nums max-[24rem]:hidden">
           {session.me.credits.balance.toLocaleString("en-IN")} cr
         </span>
       ) : null}
@@ -218,12 +326,28 @@ function TopBar() {
   );
 }
 
+/** The sidebar beside the page. The page takes the room when the sidebar folds. */
+function Frame({ children }: { children: ReactNode }) {
+  const isFolded = useIsFolded();
+  return (
+    <div
+      className={cn(
+        // app-frame: its white cards are plain white (globals.css)
+        "app-frame min-h-dvh transition-[grid-template-columns] duration-300 ease-out-soft motion-reduce:transition-none lg:grid",
+        isFolded ? "lg:grid-cols-[72px_minmax(0,1fr)]" : "lg:grid-cols-[256px_minmax(0,1fr)]",
+      )}
+    >
+      <Sidebar isFolded={isFolded} />
+      {children}
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <SessionProvider
       frame={(inner) => (
-        <div className="min-h-dvh lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
-          <Sidebar />
+        <Frame>
           <TopBar />
           <div className="min-w-0">{inner}</div>
           {/* preview mode (lib/preview.ts): written out so a production build drops it */}
@@ -235,7 +359,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               Sample data, dev only
             </p>
           ) : null}
-        </div>
+        </Frame>
       )}
     >
       {children}

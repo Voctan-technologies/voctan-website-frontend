@@ -1,59 +1,114 @@
-import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-type Variant = "dark" | "light" | "ghost-dark" | "ghost-light";
+/**
+ * Voctan's buttons. The look lives in app/globals.css (.btn and friends).
+ *
+ * dark        – the main action on light surfaces: black with a purple end
+ * light       – the main action on dark surfaces: white with a purple end
+ * ghost-dark  – the quieter action on light surfaces: white with a hairline
+ * ghost-light – the quieter action on dark surfaces
+ * danger      – deletes something for good
+ *
+ * With `arrow` the button is cut in two like the O of our logo: the label, and an end piece with the three voice bars.
+ * Keep that for the one thing we want people to do; everything else is one plain piece.
+ */
+export type ButtonVariant = "dark" | "light" | "ghost-dark" | "ghost-light" | "danger";
+export type ButtonSize = "sm" | "md";
 
-const styles: Record<Variant, string> = {
-  dark: "btn-charcoal",
-  light: "bg-white text-ink hover:bg-violet-50",
-  "ghost-dark": "border border-ink/15 text-ink hover:bg-ink/5",
-  "ghost-light": "border border-white/20 bg-white/[0.04] text-white hover:bg-white/10",
+type Common = {
+  children: ReactNode;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** a call to action: the cut, and the end piece with our three voice bars */
+  arrow?: boolean;
+  /** stands in the end piece instead of the bars, e.g. a spinner while sending */
+  icon?: ReactNode;
+  /** a small icon before the label, where it helps to tell buttons apart */
+  lead?: ReactNode;
+  /** full width; with `arrow` the label stands on the left (phone menus, form footers) */
+  wide?: boolean;
+  className?: string;
 };
 
-/** Pill link. `arrow` adds the round arrow tile used on the main calls to action. */
+type Look = Omit<Common, "children" | "icon" | "lead">;
+
+/** For the few buttons that are not made here, such as the Google link. */
+export const buttonClass = ({ variant = "dark", size = "md", arrow, wide, className }: Look = {}) =>
+  cn("btn", `btn-${variant}`, size === "sm" && "btn-sm", arrow && "btn-cut", wide && "btn-wide", className);
+
+const BARS = (
+  <>
+    <span className="btn-bar" />
+    <span className="btn-bar" />
+    <span className="btn-bar" />
+  </>
+);
+
+function Inside({ arrow, icon, lead, children }: Pick<Common, "arrow" | "icon" | "lead" | "children">) {
+  const label = (
+    <>
+      {lead}
+      <span className="min-w-0 truncate">{children}</span>
+    </>
+  );
+  if (!arrow) return label;
+  return (
+    <>
+      <span className="btn-label">{label}</span>
+      <span aria-hidden className="btn-mark">
+        {icon ?? BARS}
+      </span>
+    </>
+  );
+}
+
+/** A button-styled link. Pages of this site go through the router; mail and files are plain links. */
 export function ButtonLink({
   href,
   children,
-  variant = "dark",
-  size = "md",
-  arrow = false,
-  className,
-}: {
-  href: string;
-  children: ReactNode;
-  variant?: Variant;
-  size?: "sm" | "md";
-  arrow?: boolean;
-  className?: string;
-}) {
-  const md = size === "md";
-  // pages of this site go through the router; mail and files (a path ending in .pdf etc.) are plain links
-  const Tag = href.startsWith("/") && !/\.\w+$/.test(href) ? Link : "a";
-  return (
-    <Tag
-      href={href}
-      className={cn(
-        "group inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors duration-300",
-        md ? "h-11 px-5 text-base" : "h-10 px-4.5 text-ui",
-        arrow && (md ? "pr-1.5" : "pr-1"),
-        styles[variant],
-        className,
-      )}
-    >
+  icon,
+  lead,
+  download,
+  ...look
+}: Common & { href: string; download?: boolean }) {
+  const inside = (
+    <Inside arrow={look.arrow} icon={icon} lead={lead}>
       {children}
-      {arrow ? (
-        <span
-          className={cn(
-            "ml-1 grid place-items-center rounded-full transition-transform duration-300 group-hover:rotate-45",
-            md ? "size-8" : "size-7.5",
-            variant === "dark" ? "bg-white text-ink" : "bg-charcoal text-white",
-          )}
-        >
-          <ArrowUpRight aria-hidden strokeWidth={2.2} className="size-4" />
-        </span>
-      ) : null}
-    </Tag>
+    </Inside>
+  );
+  if (href.startsWith("/") && !/\.\w+$/.test(href))
+    return (
+      <Link href={href} className={buttonClass(look)}>
+        {inside}
+      </Link>
+    );
+  return (
+    <a href={href} download={download} className={buttonClass(look)}>
+      {inside}
+    </a>
+  );
+}
+
+/** The same look as a real button, for forms and actions. */
+export function Button({
+  children,
+  arrow,
+  icon,
+  lead,
+  variant,
+  size,
+  wide,
+  className,
+  type = "button",
+  ...rest
+}: Common & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className">) {
+  return (
+    <button type={type} className={buttonClass({ variant, size, arrow, wide, className })} {...rest}>
+      <Inside arrow={arrow} icon={icon} lead={lead}>
+        {children}
+      </Inside>
+    </button>
   );
 }

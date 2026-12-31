@@ -1,13 +1,11 @@
 import type { LegalDoc } from "./types";
 
-const TBD = "*[to be disclosed later on]*";
-
-/** Copied word for word from public/legal/voctan-privacy-policy.pdf. */
+/** The PDF is made from this text: after a change here, run `node scripts/makeLegalPdfs.mjs`. */
 export const PRIVACY_POLICY: LegalDoc = {
   title: "Privacy Policy",
   summary:
-    "What Voctan collects, why, how long it keeps it (uploads are deleted after 24 hours), and how to use your rights under India’s DPDP Act.",
-  updated: "December 6, 2026",
+    "What Voctan collects, why, how long it keeps it (uploads are deleted within 30 days at most, depending on your plan), and how to use your rights under India’s DPDP Act.",
+  updated: "December 31, 2026",
   path: "/privacy",
   pdf: "/legal/voctan-privacy-policy.pdf",
   intro: [
@@ -22,7 +20,7 @@ export const PRIVACY_POLICY: LegalDoc = {
       title: "Introduction & Operator Status",
       blocks: [
         {
-          p: `In this Privacy Policy (“Policy”), **“Voctan”**, **“we”**, **“us”**, and **“our”** refer to the operators and owners of the digital properties **https://voctan.com** and **https://voctan.in** (collectively, the “Website” or “Services”). Corporate incorporation and registered entity particulars are currently under formation (${TBD}).`,
+          p: "In this Privacy Policy (“Policy”), **“Voctan”**, **“we”**, **“us”**, and **“our”** refer to the operators and owners of the digital properties **https://voctan.com** and **https://voctan.in** (collectively, the “Website” or “Services”). Voctan is operated by its founders, Hritik Kumar, Aryan Tyagi and Aditya Singh, from New Delhi, India. Company registration is in progress.",
         },
         {
           p: "This Policy applies to all visitors, unregistered users, registered creators, streamers, and organizations (“Users”, “you”, or “your”) who interact with Voctan. We are committed to handling personal data in accordance with the **Digital Personal Data Protection Act, 2023 (“DPDP Act”)**, the **Information Technology Act, 2000 (“IT Act”)**, and the **Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011** of India.",
@@ -70,11 +68,15 @@ export const PRIVACY_POLICY: LegalDoc = {
             },
             {
               term: "Billing & Transaction Metadata",
-              text: `Subscription status, credit usage, and payment reference identifiers. Payment gateway specifics are ${TBD}. Voctan does not directly store full debit/credit card numbers or UPI credentials.`,
+              text: "Subscription status, credit usage, and payment reference identifiers. We do not take payments yet. We will name our payment partner here before we do. Voctan does not directly store full debit/credit card numbers or UPI credentials.",
             },
             {
               term: "Technical & Consent Audit Logs",
               text: "IP address, device metadata, timestamps, and cryptographic/electronic records proving that you recorded or affirmed speaker consent prior to voice cloning.",
+            },
+            {
+              term: "Sign-in Log",
+              text: "Each time you sign in, we record when it happened and the IP address it came from, to keep your account safe and to spot misuse.",
             },
           ],
         },
@@ -93,7 +95,7 @@ export const PRIVACY_POLICY: LegalDoc = {
             },
             {
               term: "Consent Verification & Safety",
-              text: "Verifying that voice cloning is performed only with recorded speaker consent and applying transparent **“AI-dubbed by Voctan”** identification tags or metadata to outputs.",
+              text: "Verifying that voice cloning is performed only after the uploader confirms the speaker’s permission and applying transparent **“AI-dubbed by Voctan”** identification tags or metadata to outputs.",
             },
             {
               term: "Security & Legal Compliance",
@@ -109,7 +111,7 @@ export const PRIVACY_POLICY: LegalDoc = {
     },
     {
       id: "retention",
-      title: "Data Storage, Automated 24-Hour Deletion & Retention",
+      title: "Data Storage, Automatic Deletion & Retention",
       blocks: [
         { p: "We enforce strict lifecycle deletion rules across our storage infrastructure:" },
         {
@@ -118,7 +120,7 @@ export const PRIVACY_POLICY: LegalDoc = {
             rows: [
               [
                 "Uploaded Videos, Raw Audio & Rendered Dubs",
-                "**Automatically and permanently deleted after 24 hours** from processing, *unless you explicitly choose to save* the uploaded videos, raw audio, or rendered dubs inside your account storage.",
+                "**Automatically and permanently deleted within 30 days at most, depending on your plan.**",
                 "Data minimization & creator privacy protection.",
               ],
               [
@@ -130,6 +132,16 @@ export const PRIVACY_POLICY: LegalDoc = {
                 "Voice Cloning Consent Audit Logs",
                 "Retained for **three (3) years** following voice profile or account deletion.",
                 "Mandatory proof of lawful consent under Indian DPDP & cyber regulations.",
+              ],
+              [
+                "Sign-in Log",
+                "Retained for **180 days**, with the IP address of each sign-in, then deleted.",
+                "Account security & fraud prevention.",
+              ],
+              [
+                "Record That Free Credits Were Given",
+                "When you delete your account, we keep a one-way hash of your email address (a code that cannot be turned back into the address), so that free credits are given only once per person.",
+                "Fair use & fraud prevention.",
               ],
               [
                 "Account & Billing Records",
@@ -146,7 +158,10 @@ export const PRIVACY_POLICY: LegalDoc = {
       title: "Sub-Processors, Infrastructure & Lawful Disclosures",
       blocks: [
         {
-          p: `**Technical Infrastructure & Sub-Processors:** To operate Voctan, we utilize third-party cloud hosting, database, speech processing, translation, and payment infrastructure providers (specific sub-processor details are ${TBD}). Any data transferred across borders or processed via technical sub-processors is protected by strict confidentiality and security obligations.`,
+          p: "**Technical Infrastructure & Sub-Processors:** To operate Voctan, we utilize third-party cloud hosting, database, speech processing, translation, and payment infrastructure providers (hosting: Amazon Web Services, India, and Vercel, United States; database: Supabase, India; email: Zoho, India, and Brevo, which sends our emails, France; speech, translation and voice: ElevenLabs, Google, Groq and Modal, United States). Any data transferred across borders or processed via technical sub-processors is protected by strict confidentiality and security obligations.",
+        },
+        {
+          p: "**What our speech providers receive:** Google receives a copy of your uploaded video, with its sound, to tell who is speaking and with what emotion. Modal may receive the sound of your video, to separate the voice from the music.",
         },
         {
           p: "**Compelled Legal & Statutory Disclosures:** We do not sell or rent your Personal Data. However, Voctan reserves the right to access, preserve, and disclose your information (including account details, IP logs, consent records, and sub-processor details) to government authorities, law enforcement agencies, courts, or statutory bodies—or in response to a valid legal notice, court order, regulatory inquiry, Right to Information (RTI) compulsion where legally applicable, or investigation under the IT Act, 2000 and DPDP Act, 2023—whenever we are legally compelled or reasonably determine disclosure is necessary to comply with Indian law, prevent fraud or deepfake misuse, or protect the rights and safety of Voctan and the public. Such disclosures may be made without prior notice to you where prohibited or permitted by law.",
@@ -158,7 +173,7 @@ export const PRIVACY_POLICY: LegalDoc = {
       title: "Security Safeguards & Limitation of Breach Liability",
       blocks: [
         {
-          p: "**Reasonable Security Practices:** Voctan implements commercially reasonable technical and organizational security controls—including encrypted data transmission (HTTPS/TLS), restricted access controls, and automated 24-hour file purging—to safeguard your data against unauthorized access, alteration, or loss.",
+          p: "**Reasonable Security Practices:** Voctan implements commercially reasonable technical and organizational security controls—including encrypted data transmission (HTTPS/TLS), restricted access controls, and automatic file deletion—to safeguard your data against unauthorized access, alteration, or loss.",
         },
         {
           p: "**User Assumption of Risk & Non-Liability for Breaches:** Notwithstanding our security measures, no electronic transmission over the Internet or cloud storage architecture is 100% impenetrable. Any data, audio, or video you transmit to or store on **voctan.com** or **voctan.in** is transmitted at your own risk. To the fullest extent permitted under Indian law, if an unauthorized cyberattack, interception, infrastructure outage, or data breach occurs despite our reasonable security practices—or due to your failure to secure your account credentials or downloaded files—**Voctan, its founders, operators, team members, and affiliates shall not be held responsible or liable for any direct, indirect, incidental, reputational, or consequential loss or damages resulting therefrom.**",

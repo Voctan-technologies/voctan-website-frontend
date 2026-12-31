@@ -4,6 +4,7 @@ import { Cookie, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { pauseScroll } from "@/components/motion/SmoothScroll";
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import {
   ALL,
@@ -83,7 +84,7 @@ export function CookieConsent() {
       {stored === "none" ? (
         <section
           aria-label="Cookie consent"
-          className="drop-in fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[440px] rounded-[22px] border border-ink/[0.06] bg-white p-5 shadow-[0_30px_60px_-24px_rgb(30_30_60/0.45)] sm:right-auto sm:bottom-5 sm:left-5"
+          className="card drop-in fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[27.5rem] rounded-[22px] p-5 shadow-[0_30px_60px_-24px_rgb(30_30_60/0.45)] sm:right-auto sm:bottom-5 sm:left-5"
           style={{ animationDelay: "0.8s" }}
         >
           <div className="flex items-center gap-2.5">
@@ -106,16 +107,12 @@ export function CookieConsent() {
               Preferences
             </button>
             <span className="flex-1" />
-            <button
-              type="button"
-              onClick={() => decide(NONE)}
-              className={cn(btn, "border border-ink/15 text-ink hover:bg-ink/5")}
-            >
+            <Button variant="ghost-dark" size="sm" onClick={() => decide(NONE)}>
               Decline All
-            </button>
-            <button type="button" onClick={() => decide(ALL)} className={cn(btn, "btn-charcoal")}>
+            </Button>
+            <Button size="sm" onClick={() => decide(ALL)}>
               Allow All
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}
@@ -125,7 +122,7 @@ export function CookieConsent() {
         aria-labelledby="cookie-prefs-title"
         data-lenis-prevent
         onClose={() => pauseScroll(false)}
-        className="cookie-dialog m-auto max-h-[min(88dvh,760px)] w-[min(94vw,620px)] overflow-hidden rounded-[26px] bg-white p-0 text-ink shadow-[0_40px_90px_-30px_rgb(20_20_50/0.6)]"
+        className="cookie-dialog card m-auto max-h-[min(88dvh,760px)] w-[min(94vw,620px)] overflow-hidden rounded-[26px] p-0 text-ink shadow-[0_40px_90px_-30px_rgb(20_20_50/0.6)]"
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current?.close();
         }}
@@ -159,7 +156,7 @@ export function CookieConsent() {
                 const essential = c.id === "essential";
                 const on = essential || draft[c.id as Category];
                 return (
-                  <li key={c.id} className="flex items-start gap-4 rounded-[18px] bg-sunken p-4">
+                  <li key={c.id} className="flex items-start gap-4 rounded-[18px] bg-white/80 p-4">
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
                         {c.name}
@@ -192,23 +189,15 @@ export function CookieConsent() {
           </div>
 
           <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-ink/[0.07] p-4 sm:p-5">
-            <button
-              type="button"
-              onClick={() => decide(NONE)}
-              className={cn(btn, "border border-ink/15 text-ink hover:bg-ink/5")}
-            >
+            <Button variant="ghost-dark" size="sm" onClick={() => decide(NONE)}>
               Decline All
-            </button>
-            <button
-              type="button"
-              onClick={() => decide(draft)}
-              className={cn(btn, "border border-ink/15 text-ink hover:bg-ink/5")}
-            >
+            </Button>
+            <Button variant="ghost-dark" size="sm" onClick={() => decide(draft)}>
               Save My Preferences
-            </button>
-            <button type="button" onClick={() => decide(ALL)} className={cn(btn, "btn-charcoal")}>
+            </Button>
+            <Button size="sm" onClick={() => decide(ALL)}>
               Allow All
-            </button>
+            </Button>
           </footer>
         </div>
       </dialog>

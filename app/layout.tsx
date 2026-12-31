@@ -3,7 +3,9 @@ import { Geist_Mono, Instrument_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { CookieConsent } from "@/components/site/CookieConsent";
+import { LogoPieces } from "@/components/site/LogoMotion";
 import { Nav } from "@/components/site/Nav";
+import { ScrollButton } from "@/components/site/ScrollButton";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -47,9 +49,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {".gs-hide,[data-reveal],[data-line]{visibility:visible!important}[data-tone-fallback]{background:#2d2c35}"}
           </style>
         </noscript>
+        <LogoPieces />
         <SmoothScroll />
         <Nav />
         {children}
+        <ScrollButton />
         <CookieConsent />
       </body>
     </html>

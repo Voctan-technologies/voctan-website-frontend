@@ -1,14 +1,18 @@
-import { ringData } from "@/components/motion/ringBus";
-import { cn } from "@/lib/cn";
+import { ringData, type RingStop } from "@/components/motion/ringBus";
 import { ButtonLink } from "@/components/ui/Button";
 import { Title } from "@/components/ui/Section";
 import { Steps } from "@/components/ui/Steps";
-import { legal, navLinks, site } from "@/lib/site";
+import { PRODUCT_LIST } from "@/lib/products";
+import { footerLinks, legal, site } from "@/lib/site";
 import { CookiePreferencesButton } from "./CookieConsent";
-import { Wordmark } from "./Logo";
 import { SiteLink } from "./Nav";
+import { Socials } from "./Socials";
+import { WordmarkWords } from "./WordmarkWords";
 
-/** The last call to action, on a soft charcoal card, with levels rising into the top-right corner. */
+/** Where the voice ring fades away: it never shows over the closing card or the footer. */
+const RING_OFF: RingStop = { at: "x:.5 y:.45 r:.7 c:0 o:0", m: "x:.5 y:.45 r:.9 c:0 o:0" };
+
+/** The last call to action: a charcoal card of its own, with levels rising into the top-right corner. */
 function ClosingCard() {
   return (
     <section
@@ -22,20 +26,16 @@ function ClosingCard() {
       className="relative gutter section-t"
     >
       <div className="charcoal relative mx-auto max-w-page overflow-clip rounded-[32px] text-center lg:rounded-[44px]">
-        <div aria-hidden className="frame-lines frame-lines-light absolute inset-y-0 left-0 w-1/2" />
         <Steps className="steps-corner absolute top-0 right-0" />
-        <div className="relative mx-auto flex max-w-3xl flex-col items-center px-6 py-20 sm:px-10 sm:py-24 lg:py-28">
+        <div className="relative mx-auto flex max-w-3xl flex-col items-center px-5 py-14 sm:px-10 sm:py-24 lg:py-28">
           <Title lines={["Let Your Content", "Speak Every", "Language."]} className="text-h1 text-white" />
           <p data-reveal className="mt-5 max-w-md text-lead text-pretty text-white/65">
             Tell us about your content and the audiences you want to reach. Get early access to Voctan and experience
             multilingual dubbing while preserving your voice.
           </p>
-          <div data-reveal className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div data-reveal className="mt-8">
             <ButtonLink href="/contact" variant="light" arrow>
               Request Early Access
-            </ButtonLink>
-            <ButtonLink href={`mailto:${site.email}`} variant="ghost-light">
-              {site.email}
             </ButtonLink>
           </div>
         </div>
@@ -44,81 +44,108 @@ function ClosingCard() {
   );
 }
 
+function Column({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-base font-semibold tracking-[-0.01em] text-white sm:text-title">{title}</p>
+      <ul className="mt-3.5 space-y-2 text-caption text-white/70 sm:mt-5 sm:space-y-2.5 sm:text-sm">{children}</ul>
+    </div>
+  );
+}
+
+const link = "transition-colors hover:text-white";
+
 /**
- * The closing card, then a light footer on the page's own background. Pages
- * that are already about getting in touch (contact, policies) leave the card
- * out; then the footer itself is where the voice ring fades away.
+ * The end of every page, in two parts: the closing card, then a charcoal footer with round
+ * shoulders that holds the link columns, the contact address and the wordmark from edge to
+ * edge. Pages already about getting in touch (contact, policies) leave the card out. `ringOff`: where the ring fades then.
  */
-export function Footer({ closing = true }: { closing?: boolean }) {
+export function Footer({ closing = true, ringOff = RING_OFF }: { closing?: boolean; ringOff?: RingStop }) {
   return (
     <div className="relative z-10">
       {closing ? <ClosingCard /> : null}
 
       <footer
-        {...(closing
-          ? {}
-          : ringData({
-              at: "x:.5 y:.45 r:.7 c:0 o:0",
-              m: "x:.5 y:.45 r:.9 c:0 o:0",
-            }))}
-        className={cn("relative gutter section-t overflow-hidden", !closing && "border-t border-ink/8")}
+        {...(closing ? {} : ringData(ringOff))}
+        className="charcoal relative mt-12 overflow-clip rounded-t-[28px] sm:mt-16 sm:rounded-t-[32px] lg:mt-24 lg:rounded-t-[44px]"
       >
-        <div className="mx-auto max-w-page">
-          <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
-            <div>
-              <SiteLink href="/#top" className="text-ink">
-                <Wordmark className="h-6" />
-              </SiteLink>
-              <p className="mt-5 max-w-xs leading-relaxed text-pretty text-muted">
-                Your Content. Your Voice. Without Language Barriers.
-              </p>
-            </div>
+        <div className="gutter pt-12 sm:pt-16 lg:pt-20">
+          <div className="mx-auto grid max-w-page grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:grid-cols-[1fr_1fr_1fr_1.6fr]">
+            <Column title="Voctan">
+              {footerLinks.map((item) => (
+                <li key={item.label}>
+                  <SiteLink href={item.href} className={link}>
+                    {item.label}
+                  </SiteLink>
+                </li>
+              ))}
+            </Column>
 
-            <nav aria-label="Footer">
-              <ul className="flex flex-wrap gap-x-8 gap-y-3 text-base">
-                {navLinks.map((link) => (
-                  <li key={link.label}>
-                    <SiteLink href={link.href} className="text-ink-soft transition-colors hover:text-ink">
-                      {link.label}
-                    </SiteLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </div>
+            <Column title="Products">
+              {PRODUCT_LIST.map((p) => (
+                <li key={p.name}>
+                  <SiteLink href="/solutions#products" className={link}>
+                    {p.status.live ? p.title : `${p.title} (soon)`}
+                  </SiteLink>
+                </li>
+              ))}
+            </Column>
 
-          <div className="mt-12 flex flex-col gap-4 border-t border-ink/10 pt-6 text-sm text-faint sm:flex-row sm:items-center sm:justify-between">
-            <p>© 2026 Voctan Technologies. All rights reserved. Built in India.</p>
-            <ul aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
+            <Column title="Legal">
               <li>
-                <SiteLink href={legal.privacy} className="transition-colors hover:text-ink">
+                <SiteLink href={legal.privacy} className={link}>
                   Privacy Policy
                 </SiteLink>
               </li>
               <li>
-                <SiteLink href={legal.terms} className="transition-colors hover:text-ink">
+                <SiteLink href={legal.terms} className={link}>
                   Terms of Use
                 </SiteLink>
               </li>
               <li>
-                <SiteLink href={legal.cookies} className="transition-colors hover:text-ink">
+                <SiteLink href={legal.cookies} className={link}>
                   Cookie Policy
                 </SiteLink>
               </li>
               <li>
-                <CookiePreferencesButton className="text-left whitespace-nowrap transition-colors hover:text-ink" />
+                <CookiePreferencesButton className={`text-left sm:whitespace-nowrap ${link}`} />
               </li>
-            </ul>
+            </Column>
+
+            <div className="col-span-3 lg:col-span-1">
+              <p className="text-base font-semibold tracking-[-0.01em] text-white sm:text-title">Write to us</p>
+              <p className="mt-3.5 max-w-xs sm:mt-5 text-sm leading-relaxed text-white/70">
+                Early access, a privacy request or a question.
+                <span className="block">A founder answers.</span>
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <ButtonLink href="/contact" variant="light" size="sm">
+                  Contact us
+                </ButtonLink>
+                <ButtonLink href={`mailto:${site.email}`} variant="ghost-light" size="sm">
+                  {site.email}
+                </ButtonLink>
+              </div>
+              <Socials className="mt-6" />
+            </div>
+          </div>
+        </div>
+
+        {/* the wordmark in our languages, edge to edge; the names fly in from every side and become it */}
+        <div aria-hidden className="gutter pt-10 sm:pt-16 lg:pt-24">
+          <span className="mx-auto block max-w-page">
+            <WordmarkWords />
+          </span>
+        </div>
+
+        {/* on phones and tablets the bottom keeps room for the round scroll button, so it never covers the line */}
+        <div className="gutter pt-5 pb-20 sm:pt-6 lg:pb-6">
+          <div className="mx-auto flex max-w-page flex-col gap-1 font-mono text-[0.6875rem] tracking-[0.02em] text-white/50 uppercase sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-8 sm:gap-y-2 sm:text-xs sm:tracking-[0.04em]">
+            <p>© 2026 Voctan Technologies. All rights reserved.</p>
+            <p>Built in India</p>
           </div>
         </div>
       </footer>
-
-      {/* the oversized wordmark that closes the page: faint white on a dark band from edge to edge, fading out at the bottom */}
-      <div aria-hidden className="mt-10 gutter bg-[linear-gradient(to_bottom,#2d2c35,#1c1b22)] pt-12 sm:pt-16 lg:pt-20">
-        <div className="mx-auto max-w-page [mask-image:linear-gradient(to_bottom,#000_15%,transparent_95%)]">
-          <span className="wordmark block w-full text-white/[0.1]" />
-        </div>
-      </div>
     </div>
   );
 }

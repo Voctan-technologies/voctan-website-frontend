@@ -6,7 +6,7 @@ export type Language = {
   line: string;
 };
 
-/** The language the speaker talks in on the home page demo. */
+/** The language the speaker talks in in the site's drawn demos. */
 export const SOURCE: Language = {
   code: "hi",
   name: "Hindi",

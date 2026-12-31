@@ -7,7 +7,7 @@
 import type { ApiLanguage, Job, JobEvent, JobStatus, LanguageStatus } from "@/lib/api";
 import { ALL_LANGUAGES, type Language } from "@/lib/languages";
 
-/** Accepted by the API (docs/API.md, uploads). */
+/** Accepted by the API (docs/api/api.md, uploads). */
 export const ACCEPT = ["video/mp4", "video/quicktime", "video/webm", "video/x-matroska", "video/x-m4v"];
 export const ACCEPT_EXT = /\.(mp4|mov|webm|mkv|m4v)$/i;
 export const ACCEPT_ATTR = [...ACCEPT, ".mp4", ".mov", ".webm", ".mkv", ".m4v"].join(",");
@@ -30,7 +30,7 @@ export const LANGUAGE_STAGES = [
   { key: "voice", label: "Speak each line" },
   { key: "fit", label: "Fit lines to timing" },
   { key: "mix", label: "Mix the new voice" },
-  { key: "render", label: "Render video and subtitles" },
+  { key: "render", label: "Make the video" },
 ] as const;
 
 export const JOB_TITLE: Record<JobStatus, string> = {

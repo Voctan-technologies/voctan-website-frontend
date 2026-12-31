@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Questions } from "@/components/ui/Questions";
 import { Block, Title } from "@/components/ui/Section";
 import { site } from "@/lib/site";
 
@@ -17,7 +17,7 @@ const FAQS = [
   },
   {
     q: "What happens to my uploaded videos and audio?",
-    a: "Uploaded files and generated dubs are deleted after 30 days unless you choose to save them, in accordance with our data-retention policy.",
+    a: "Uploaded files and generated dubs are deleted within 30 days at most, depending on your plan, unless you choose to save them, in accordance with our data-retention policy.",
   },
   {
     q: "Can I delete my saved voice profile?",
@@ -29,7 +29,7 @@ const FAQS = [
   },
   {
     q: "Can I edit a specific line without processing the entire video again?",
-    a: "Yes. You can make line-level adjustments to refine specific sections without regenerating the entire video.",
+    a: "Not yet. Line-by-line editing is coming soon. It will be free on paid plans.",
   },
 ];
 
@@ -38,9 +38,9 @@ export function Faq() {
     <Block
       id="faq"
       label="Frequently asked questions"
-      ring={{ at: "x:.07 y:.97 r:.42 rot:-560 c:0", m: "x:.95 y:.97 r:.45 o:.25 c:0", lit: "all" }}
+      ring={{ at: "x:.76 y:1.3 r:.3 rot:-560 c:0 o:0", m: "x:.92 y:1.2 r:.45 c:0 o:0", lit: "all" }}
     >
-      <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+      <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
         <div>
           <Title lines={["Questions,", "answered."]} className="text-h2 text-ink" />
           <p data-reveal className="mt-5 max-w-sm leading-relaxed text-muted">
@@ -56,19 +56,7 @@ export function Faq() {
         </div>
 
         <div>
-          <div data-reveal className="divide-y divide-ink/[0.08] border-y border-ink/[0.08]">
-            {FAQS.map((item) => (
-              <details key={item.q} className="faq group">
-                <summary className="flex cursor-pointer items-center justify-between gap-6 py-5 text-lead font-medium text-ink">
-                  {item.q}
-                  <span className="faq-icon grid size-8 flex-none place-items-center rounded-full bg-white text-ink ring-1 ring-ink/8 transition-all duration-300 group-hover:bg-violet-100">
-                    <Plus aria-hidden className="size-4" />
-                  </span>
-                </summary>
-                <p className="max-w-xl pr-12 pb-6 leading-relaxed text-pretty text-muted">{item.a}</p>
-              </details>
-            ))}
-          </div>
+          <Questions items={FAQS} />
         </div>
       </div>
     </Block>

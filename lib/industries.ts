@@ -1,6 +1,7 @@
 import { Clapperboard, Gamepad2, GraduationCap, type LucideIcon } from "lucide-react";
+import { canShow } from "@/lib/clips";
 
-/** Who Voctan is for, shared by the home page and the Industries page. */
+/** Who Voctan is for, shared by the Home, Solutions and About pages. */
 export type Industry = {
   id: string;
   icon: LucideIcon;
@@ -49,3 +50,85 @@ export const INDUSTRY_LIST: Industry[] = [
     ],
   },
 ];
+
+/**
+ * A real clip and one dub of it, for the Solutions page. To add one: run scripts/makeResult.mjs, which fills a folder
+ * with video.mp4, poster.jpg and one <code>.m4a per language.
+ */
+export type RoomVideo = {
+  /** what the video shows, read out by screen readers */
+  label: string;
+  /** who is seen and heard, named in the note on the clip (components/ui/ClipNote) */
+  credit: string;
+  /** under public/, starting with a slash */
+  folder: string;
+  /** the languages, in the order shown: the original first, then the dubs */
+  voices: string[];
+  /** the dub that is picked at first */
+  voice: string;
+  /** where the speaker's face is, so a closed slice shows it (CSS object-position) */
+  face: string;
+  /**
+   * true only when we may show this video in public: we own it or have permission, and the speaker agreed to
+   * the dub. Until then it shows under `npm run dev` only, and a real build shows the drawn room in its place.
+   */
+  isCleared: boolean;
+};
+
+const ROOM_VIDEOS: Record<string, RoomVideo[]> = {
+  education: [
+    {
+      label: "A physics teacher explains length contraction at the blackboard",
+      credit: "H. C. Verma",
+      folder: "/dev-preview/rooms/physics-class",
+      voices: ["hi", "ta", "te", "bn", "pa", "en"],
+      voice: "ta",
+      face: "41% 6%",
+      isCleared: false,
+    },
+    {
+      label: "A lecturer holds a heavy pendulum ball right under their chin",
+      credit: "Walter Lewin",
+      folder: "/dev-preview/rooms/lecture",
+      voices: ["en", "hi", "ta", "te", "bn", "pa"],
+      voice: "hi",
+      face: "25% 23%",
+      isCleared: false,
+    },
+  ],
+  // the esports video comes later: until then the arena is drawn
+  gaming: [],
+  creators: [
+    {
+      label: "A streamer takes on a robot in a long jump contest",
+      credit: "IShowSpeed",
+      folder: "/dev-preview/rooms/challenge",
+      voices: ["en", "hi", "ta", "te", "bn", "pa"],
+      voice: "hi",
+      face: "41% 31%",
+      isCleared: false,
+    },
+    {
+      label: "Two people talk on a podcast",
+      credit: "Raj Shamani and Ashneer Grover",
+      folder: "/dev-preview/rooms/podcast",
+      // no Tamil yet: the file sent as Tamil is Hindi again
+      voices: ["hi", "en", "te", "bn", "pa"],
+      voice: "en",
+      face: "19% 29%",
+      isCleared: false,
+    },
+    {
+      label: "A presenter tells the story of the Titanic",
+      credit: "Dhruv Rathee",
+      folder: "/dev-preview/rooms/explainer",
+      voices: ["hi", "bn", "ta", "te", "pa", "en"],
+      voice: "bn",
+      face: "50% 16%",
+      isCleared: false,
+    },
+  ],
+};
+
+/** The videos we may show for one audience. Empty when there are none. */
+export const roomVideos = (id: string) => (ROOM_VIDEOS[id] ?? []).filter(canShow);

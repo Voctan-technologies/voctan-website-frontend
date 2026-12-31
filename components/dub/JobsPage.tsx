@@ -16,7 +16,7 @@ export function JobsPage() {
 
   if (!id) return <JobList />;
   return (
-    <div className="max-w-[960px]">
+    <div className="max-w-[60rem]">
       <Link
         href={jobsHref}
         className="drop-in mb-6 inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-ink"

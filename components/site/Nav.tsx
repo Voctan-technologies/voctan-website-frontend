@@ -119,7 +119,7 @@ export function Nav() {
         className={cn(
           "mx-auto flex h-14 items-center justify-between rounded-full transition-[max-width,background-color,box-shadow,padding] duration-500 ease-[var(--ease-out-soft)]",
           compact
-            ? "max-w-[1000px] bg-white/90 pr-2 pl-5 shadow-[0_18px_40px_-20px_rgb(20_20_40/0.45)] ring-1 ring-ink/5 backdrop-blur-xl"
+            ? "max-w-[72rem] bg-white/90 pr-2 pl-5 shadow-[0_18px_40px_-20px_rgb(20_20_40/0.45)] ring-1 ring-ink/5 backdrop-blur-xl"
             : "max-w-[calc(var(--container-page)+4rem)] bg-transparent px-2 sm:px-5 lg:px-8",
         )}
       >
@@ -152,7 +152,7 @@ export function Nav() {
         <div className="flex items-center gap-2">
           {/* phones get these in the menu instead; the wrapper hides them, since cn() does not merge display classes */}
           <div className="hidden items-center gap-2 sm:flex">
-            <ButtonLink href={dubHref} variant="ghost-dark" size="sm" className="bg-white/60">
+            <ButtonLink href={dubHref} variant="ghost-dark" size="sm">
               Try Voctan
             </ButtonLink>
             <ButtonLink href={accessHref} size="sm">
@@ -176,7 +176,7 @@ export function Nav() {
       </nav>
 
       {open ? (
-        <div id="mobile-menu" className="card drop-in mx-auto mt-2 max-w-[1000px] p-3 lg:hidden">
+        <div id="mobile-menu" className="card drop-in mx-auto mt-2 rounded-[26px] max-w-[72rem] p-3 lg:hidden">
           <ul>
             {navLinks.map((link) => (
               <li key={link.href}>
@@ -185,7 +185,7 @@ export function Nav() {
                   current={link.href === pathname}
                   onPick={() => setOpen(false)}
                   className={cn(
-                    "block rounded-2xl px-4 py-3 text-lg text-ink hover:bg-sunken",
+                    "block rounded-[13px] px-4 py-3 text-lg text-ink hover:bg-sunken",
                     link.href === pathname && "bg-sunken",
                   )}
                 >
@@ -194,10 +194,10 @@ export function Nav() {
               </li>
             ))}
           </ul>
-          <ButtonLink href={dubHref} variant="ghost-dark" arrow className="mt-2 w-full justify-between pl-5">
+          <ButtonLink href={dubHref} variant="ghost-dark" wide className="mt-2 justify-start">
             Try Voctan
           </ButtonLink>
-          <ButtonLink href={accessHref} arrow className="mt-2 w-full justify-between pl-5">
+          <ButtonLink href={accessHref} arrow wide className="mt-2">
             Request Early Access
           </ButtonLink>
         </div>

@@ -4,8 +4,8 @@
   12 months. Strictly necessary items are always on; Functional and
   Analytics are optional and off until the visitor allows them.
 
-  Anything optional added later (app settings such as VOCTAN_DUB_PREFS,
-  analytics) must check `hasConsent(category)` first, and can listen for the
+  Settings of the dub app live under VOCTAN_DUB_PREFS. They, and anything
+  optional added later, must check `hasConsent(category)` first, and can listen for the
   `voctan:consent` event to start once the visitor allows it.
 
   VERSION goes up whenever the categories change. A stored choice from an
@@ -14,6 +14,8 @@
 */
 
 export const CONSENT_KEY = "VOCTAN_COOKIE_CONSENT";
+/** Settings of the dub app. Only stored while Functional is allowed. */
+export const PREFS_KEY = "VOCTAN_DUB_PREFS";
 export const CONSENT_EVENT = "voctan:consent";
 export const OPEN_PREFERENCES_EVENT = "voctan:open-cookie-preferences";
 /** 1: six categories (December 6, 2026). 2: strictly necessary, functional, analytics. */
@@ -86,6 +88,7 @@ export function saveConsent(choices: Choices): Consent {
   };
   try {
     window.localStorage.setItem(CONSENT_KEY, JSON.stringify(consent));
+    if (!choices.functional) window.localStorage.removeItem(PREFS_KEY);
   } catch {
     // storage blocked: the choice still applies for this page view
   }

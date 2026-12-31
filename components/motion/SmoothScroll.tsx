@@ -48,6 +48,13 @@ export function scrollToHash(hash: string, immediate = false) {
   return true;
 }
 
+/** Scroll to `y` pixels from the top: smoothly through Lenis when it is running, at once otherwise (less motion). */
+export function scrollToY(y: number) {
+  if (!instance) return window.scrollTo({ top: y, behavior: "auto" });
+  instance.resize();
+  instance.scrollTo(y, { force: true });
+}
+
 /**
  * Lenis smooth scrolling driven by the GSAP ticker, so ScrollTrigger and
  * Lenis share one clock (the same setup as Bharat Dub). Off for
@@ -101,11 +108,31 @@ export function SmoothScroll() {
   // A new page lays out differently: measure every scroll trigger again, then
   // land on the section the link asked for (pins have moved it since the jump).
   useEffect(() => {
+    let isHeld = Boolean(window.location.hash);
+    const land = () => {
+      if (isHeld) scrollToHash(window.location.hash, true);
+    };
     const id = window.setTimeout(() => {
       ScrollTrigger.refresh();
-      if (window.location.hash) scrollToHash(window.location.hash, true);
+      land();
     }, 140);
-    return () => window.clearTimeout(id);
+    if (!isHeld) return () => window.clearTimeout(id);
+
+    // On a slow device the pinned sections wake up later than that, and each one makes the page longer. So hold the
+    // section in place while the page grows, until the visitor does something.
+    const grown = new ResizeObserver(() => requestAnimationFrame(land));
+    grown.observe(document.body);
+    const moves = ["wheel", "touchstart", "pointerdown", "keydown"];
+    const release = () => {
+      isHeld = false;
+      grown.disconnect();
+      moves.forEach((m) => window.removeEventListener(m, release));
+    };
+    moves.forEach((m) => window.addEventListener(m, release, { passive: true }));
+    return () => {
+      window.clearTimeout(id);
+      release();
+    };
   }, [pathname]);
 
   return null;

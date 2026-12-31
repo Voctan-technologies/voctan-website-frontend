@@ -36,3 +36,33 @@ export function Mark({ className, live = false }: { className?: string; live?: b
     </span>
   );
 }
+
+/**
+ * The loading mark: the logo drawing itself, over and over. "draw": the left stroke comes down, the right one goes up
+ * from its hook, then the three bars rise and talk. "fill": the V fills up from its tip, then the bars. A faint V
+ * stays behind, so the shape is there from the start. Decorative; the words beside it say what is loading.
+ */
+export function LogoLoader({ className, motion = "draw" }: { className?: string; motion?: "draw" | "fill" }) {
+  return (
+    <span aria-hidden data-motion={motion} className={cn("logo-loader", className)}>
+      <span className="mark-v logo-loader-ghost absolute inset-0" />
+      {motion === "draw" ? (
+        <>
+          <span className="logo-loader-left absolute inset-0" />
+          <span className="logo-loader-right absolute inset-0" />
+        </>
+      ) : (
+        <span className="mark-v logo-loader-fill absolute inset-0" />
+      )}
+      {BARS.map((b, i) => (
+        <span
+          key={i}
+          className="absolute flex items-center"
+          style={{ left: `${b.left}%`, top: `${b.top}%`, width: `${b.width}%`, height: `${b.height}%` }}
+        >
+          <span className="logo-loader-bar block h-full w-full rounded-full bg-current" />
+        </span>
+      ))}
+    </span>
+  );
+}

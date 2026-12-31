@@ -5,6 +5,16 @@
   each state, and one dub plays through its stages live (it starts again on
   every reload).
 
+  The sign-in page shows other people and answers, by the first part of the email:
+    free@…    on Free after a Pro plan ended: the glossary is locked, an upload is "too long"
+    google@…  signs in with Google only, without a password
+    new@…     the email is not confirmed yet
+    limit@…   too many tries
+  Any other email is the admin. The password "wrong" is always wrong, the link
+  /dub/verify#token=expired is too old (/dub/reset too), and ?preview=old or
+  ?preview=closed on a sign-in page shows it with an API older than sign-up, or
+  with sign-up closed.
+
   It is on whenever `next dev` runs. To use the real API in development, put
   NEXT_PUBLIC_DUB_PREVIEW=off in .env.local. A production build never uses it.
 
@@ -15,8 +25,11 @@
 
 import { ApiError } from "./api-error";
 import type {
+  AccountPlan,
   AdminJob,
+  AdminPlans,
   AdminUser,
+  AuthOptions,
   Job,
   JobEvent,
   JobLanguage,
@@ -24,6 +37,8 @@ import type {
   LanguageStatus,
   Me,
   Output,
+  PlanFeatures,
+  PlanId,
   QueueCounts,
   StageStatus,
   User,
@@ -57,6 +72,36 @@ const USER: User = {
   label: "dev preview",
   role: "admin",
   createdAt: ago(60 * 24 * 30),
+};
+
+type Person = "admin" | "free" | "google";
+const PERSON_KEY = "voctan-preview-person";
+/** Kept for this tab, so a reload stays signed in as the same one. */
+const person = (): Person => {
+  const saved = window.sessionStorage.getItem(PERSON_KEY);
+  return saved === "free" || saved === "google" ? saved : "admin";
+};
+const user = (): User => {
+  const who = person();
+  if (who === "admin") return USER;
+  return {
+    ...USER,
+    id: `preview-${who}`,
+    email: `${who}@example.com`,
+    name: who === "free" ? "Meera Nair" : "Kabir Rao",
+    label: null,
+    role: "user",
+    hasPassword: who === "free",
+  };
+};
+
+const OPTIONS: AuthOptions = {
+  canSignUp: true,
+  canUseGoogle: true,
+  freeCredits: 100,
+  minPasswordLength: 10,
+  termsText: "I agree to Voctan's Terms of Service and Privacy Policy.",
+  googleTermsText: "By continuing with Google, you agree to Voctan's Terms of Service and Privacy Policy.",
 };
 
 const LANGS: Languages = {
@@ -148,6 +193,7 @@ const FIXED: Job[] = [
     languages: [lang("hi-IN", "failed"), lang("ta-IN", "failed")],
     errorCode: "NO_SPEECH",
     error: "We could not find any speech in this video.",
+    canRetry: true,
     finishedAt: ago(60 * 20 - 2),
     createdAt: ago(60 * 20),
   }),
@@ -203,9 +249,12 @@ function liveJob(): Job {
 const deleted = new Set<string>();
 const cancelled = new Set<string>();
 const isLive = (j: Job) => j.status === "queued" || j.status === "running";
+/** On Free the files stay 3 days, not 30. */
+const FREE_EXPIRY = ahead(71);
 
 function allJobs(): Job[] {
   return [liveJob(), ...FIXED]
+    .map((j) => (person() === "free" && j.status !== "expired" ? { ...j, expiresAt: FREE_EXPIRY } : j))
     .filter((j) => !deleted.has(j.id))
     .map((j) =>
       cancelled.has(j.id) && isLive(j)
@@ -219,11 +268,28 @@ function allJobs(): Job[] {
     );
 }
 
-const me = (): Me => ({
-  user: USER,
-  credits: { balance: 1240, unit: "second" },
-  limits: { ...LANGS.limits, maxActiveJobs: 2, activeJobs: allJobs().filter(isLive).length, retentionHours: 720 },
-});
+const me = (): Me => {
+  const who = person();
+  const { plan, limits, features } = on(
+    who === "free" ? "free" : who === "google" ? "creator" : "enterprise",
+    who === "google" ? ahead(24 * 21) : null,
+  );
+  return {
+    user: user(),
+    plan,
+    endedPlan: who === "free" ? { id: "pro", name: "Pro", endsAt: ago(60 * 24 * 4) } : null,
+    features,
+    credits: { balance: who === "free" ? 64 : 1240, unit: "second" },
+    limits: {
+      maxVideoSeconds: Math.min(limits.maxVideoSeconds, LANGS.limits.maxVideoSeconds),
+      maxUploadBytes: LANGS.limits.maxUploadBytes,
+      maxLanguagesPerJob: Math.min(limits.maxLanguagesPerJob, LANGS.limits.maxLanguagesPerJob),
+      maxActiveJobs: Math.max(2, limits.maxActiveJobs),
+      activeJobs: allJobs().filter(isLive).length,
+      retentionHours: limits.retentionDays * 24,
+    },
+  };
+};
 
 const outputsOf = (j: Job): Output[] =>
   j.status === "expired"
@@ -240,9 +306,80 @@ const outputsOf = (j: Job): Output[] =>
 
 // ---------- admin ----------
 
+const FREE_FEATURES: PlanFeatures = {
+  hasLineEditor: false,
+  hasGlossary: false,
+  hasPriorityQueue: false,
+  hasEmailSupport: false,
+  hasWatermark: true,
+  hasCaptions: false,
+  hasSavedVoices: false,
+  hasTeamSeats: false,
+  hasReservedServers: false,
+};
+const CREATOR_FEATURES = {
+  ...FREE_FEATURES,
+  hasWatermark: false,
+  hasCaptions: true,
+  hasLineEditor: true,
+  hasGlossary: true,
+};
+const PRO_FEATURES = { ...CREATOR_FEATURES, hasPriorityQueue: true, hasEmailSupport: true, hasSavedVoices: true };
+
+const plan = (
+  id: PlanId,
+  name: string,
+  monthlyCredits: number | null,
+  [maxVideoSeconds, maxLanguagesPerJob, maxActiveJobs, retentionDays]: number[],
+  features: PlanFeatures,
+) => ({
+  id,
+  name,
+  monthlyCredits,
+  limits: { maxVideoSeconds, maxLanguagesPerJob, maxActiveJobs, retentionDays },
+  features,
+});
+
+const PLANS: AdminPlans = {
+  items: [
+    plan("free", "Free", 0, [120, 1, 1, 3], FREE_FEATURES),
+    plan("starter", "Starter", 900, [300, 2, 2, 14], { ...CREATOR_FEATURES, hasGlossary: false }),
+    plan("creator", "Creator", 3600, [300, 5, 2, 14], CREATOR_FEATURES),
+    plan("pro", "Pro", 12000, [300, 5, 3, 30], PRO_FEATURES),
+    plan("enterprise", "Enterprise", null, [1800, 10, 5, 30], {
+      ...PRO_FEATURES,
+      hasTeamSeats: true,
+      hasReservedServers: true,
+    }),
+  ],
+  serverCaps: { maxVideoSeconds: 1800, maxLanguagesPerJob: 10 },
+};
+
+const on = (id: PlanId, endsAt: string | null = null): AccountPlan => {
+  const { name, limits, features } = PLANS.items.find((p) => p.id === id)!;
+  return {
+    plan: { id, name, endsAt },
+    endedPlan: null,
+    limits,
+    features,
+    limitOverrides: null,
+    featureOverrides: null,
+  };
+};
+
 const USERS: AdminUser[] = [
-  { ...USER, maxActiveJobs: 2, disabled: false, lastLoginAt: ago(2), balance: 1240, jobs: 5, secondsDubbed: 1840 },
   {
+    ...USER,
+    ...on("enterprise"),
+    maxActiveJobs: 5,
+    disabled: false,
+    lastLoginAt: ago(2),
+    balance: 1240,
+    jobs: 5,
+    secondsDubbed: 1840,
+  },
+  {
+    ...on("pro", ahead(24 * 21)),
     id: "preview-asha",
     email: "asha@school.example",
     name: "Asha Verma",
@@ -257,6 +394,7 @@ const USERS: AdminUser[] = [
     secondsDubbed: 2310,
   },
   {
+    ...on("creator"),
     id: "preview-rohan",
     email: "rohan@studio.example",
     name: "Rohan Iyer",
@@ -271,6 +409,7 @@ const USERS: AdminUser[] = [
     secondsDubbed: 0,
   },
   {
+    ...on("free"),
     id: "preview-old",
     email: "old-tester@voctan.example",
     name: null,
@@ -322,12 +461,73 @@ const queue = (): QueueCounts => {
 
 // ---------- the API, answered here ----------
 
-function answer(method: string, path: string): unknown {
+const signIn = (as: Person) => {
+  window.sessionStorage.setItem(PERSON_KEY, as);
+  return { user: user() };
+};
+const wrongPassword = (message: string) => new ApiError("INVALID_CREDENTIALS", message, 401);
+
+function answerAuth(call: string, sent: Record<string, unknown>): unknown {
+  const email = String(sent.email ?? "");
+  const who = email.split("@")[0];
+  if (who === "limit")
+    throw new ApiError("RATE_LIMITED", "Too many requests. Please wait and try again.", 429, { retryAfterS: 1260 });
+  if (sent.token === "expired")
+    throw new ApiError("LINK_EXPIRED", "This link was already used or is too old. Ask for a new one.", 410);
+
+  switch (call) {
+    case "options": {
+      const shown = new URLSearchParams(window.location.search).get("preview");
+      if (shown === "old") throw new ApiError("NOT_FOUND", "Not found", 404);
+      return { ...OPTIONS, canSignUp: shown !== "closed" };
+    }
+    case "login":
+      if (sent.password === "wrong") throw wrongPassword("Wrong email or password.");
+      if (who === "new")
+        throw new ApiError(
+          "EMAIL_NOT_VERIFIED",
+          "Confirm your email first: open the link we sent you, or ask for a new one.",
+          403,
+        );
+      return signIn(who === "free" || who === "google" ? who : "admin");
+    case "register":
+    case "verify-email/resend":
+    case "forgot-password":
+      return { sentTo: email };
+    case "verify-email":
+    case "reset-password":
+      return signIn("free");
+    case "password":
+      if (sent.current === "wrong") throw wrongPassword("The current password is wrong.");
+      return undefined;
+    case "logout":
+    case "logout-everywhere":
+      return undefined;
+    default:
+      return { user: user() };
+  }
+}
+
+function answer(method: string, path: string, body: unknown): unknown {
   const url = new URL(path, "http://preview");
   const [a, b, c] = url.pathname.split("/").filter(Boolean);
+  const sent = (body ?? {}) as Record<string, unknown>;
 
-  if (a === "auth") return b === "logout" ? undefined : { user: USER };
+  if (a === "auth") return answerAuth(url.pathname.slice("/auth/".length), sent);
   if (a === "me" && method === "GET") return me();
+  if (a === "me" && method === "DELETE") {
+    if (person() === "google")
+      throw new ApiError("LOGIN_AGAIN", "To delete your account, log in with Google once more first.", 403);
+    if (sent.password === "wrong") throw wrongPassword("The password is wrong.");
+    return undefined;
+  }
+  if (a === "uploads" && person() === "free")
+    throw new ApiError("VIDEO_TOO_LONG", "Videos can be at most 2 minutes long on the Free plan.", 422, {
+      durationS: 184,
+      maxS: 120,
+      plan: "free",
+      upgradeTo: "starter",
+    });
   if (a === "languages") return LANGS;
 
   if (a === "jobs" && b) {
@@ -349,6 +549,7 @@ function answer(method: string, path: string): unknown {
 
   if (a === "admin" && method === "GET") {
     if (b === "users") return { items: USERS };
+    if (b === "plans") return PLANS;
     if (b === "queue") return { counts: queue() };
     if (b === "jobs") {
       const status = url.searchParams.get("status");
@@ -364,9 +565,9 @@ function answer(method: string, path: string): unknown {
   throw off();
 }
 
-export async function previewApi<T>(path: string, method: string): Promise<T> {
+export async function previewApi<T>(path: string, method: string, body?: unknown): Promise<T> {
   await new Promise((r) => setTimeout(r, 200)); // a little like the network
-  return structuredClone(answer(method, path)) as T;
+  return structuredClone(answer(method, path, body)) as T;
 }
 
 /**

@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  ArrowUpRight,
   AudioLines,
   Check,
   Clapperboard,
   Info,
+  LockKeyhole,
   Plus,
   Presentation,
   Radio,
@@ -15,10 +15,13 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { ACCEPT, ACCEPT_ATTR, ACCEPT_EXT, creditsFor, GLOSSARY_MAX, languageOf } from "@/lib/dub";
+import { TextLink } from "./auth/shared";
 import { fmtBytes, fmtTime } from "./format";
 import { useSession } from "./Session";
+import { Tick } from "./Tick";
 
 /** "profile" (a saved voice) is not in the API yet; it shows as coming soon. */
 type VoiceChoice = "fromVideo" | "profile" | "stock";
@@ -30,8 +33,18 @@ export type DubRequest = {
   durationS: number | null;
   langs: string[];
   voice: { mode: "stock" } | { mode: "fromVideo"; consent: true };
+  /** How many people speak: 0 is Auto, 4 is four or more. */
+  speakers: number;
   glossary: string[];
 };
+
+const SPEAKERS = [
+  { n: 0, label: "Auto", said: "Auto" },
+  { n: 1, label: "1", said: "1" },
+  { n: 2, label: "2", said: "2" },
+  { n: 3, label: "3", said: "3" },
+  { n: 4, label: "4+", said: "4 or more" },
+];
 
 const MODES = [
   {
@@ -77,7 +90,7 @@ type StepState = "done" | "current" | "next";
   (100 for tinted boxes and tags, 300 for the step you are on, 400 for ticks and
   icons, 700 for accent text and small controls); charcoal for the one main button.
 */
-const card = "rounded-[28px] border bg-white shadow-[0_1px_2px_rgb(31_30_38/0.04)]";
+const card = "card rounded-[28px]";
 
 /**
  * One step of the form, on a white card: the title, what to do in a line under
@@ -101,7 +114,7 @@ function Step({
   return (
     <section
       aria-labelledby={`step-${n}`}
-      className={cn(card, "p-5 transition-colors sm:p-7", state === "current" ? "border-violet-300" : "border-line")}
+      className={cn(card, "p-5 transition-colors sm:p-7", state === "current" && "border-violet-400")}
     >
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
@@ -121,32 +134,6 @@ function Step({
       </div>
       <div className="mt-6">{children}</div>
     </section>
-  );
-}
-
-function Tick({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  children: ReactNode;
-}) {
-  return (
-    <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-ink-soft">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span
-        aria-hidden
-        className={cn(
-          "mt-0.5 grid size-5 flex-none place-items-center rounded-md border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 peer-focus-visible:ring-offset-2",
-          checked ? "border-violet-700 bg-violet-700 text-white" : "border-faint bg-white",
-        )}
-      >
-        {checked ? <Check strokeWidth={3} className="size-3.5" /> : null}
-      </span>
-      <span>{children}</span>
-    </label>
   );
 }
 
@@ -176,10 +163,12 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
   // some files (MKV, for one) play nowhere in the browser; the API still reads their length
   const [unreadable, setUnreadable] = useState(false);
   const [fileError, setFileError] = useState("");
+  const [isTooLong, setIsTooLong] = useState(false);
   const [drag, setDrag] = useState(false);
   const [langs, setLangs] = useState<string[]>([]);
   const [voice, setVoice] = useState<VoiceChoice>("fromVideo");
   const [consent, setConsent] = useState(false);
+  const [speakers, setSpeakers] = useState(0);
   const [glossary, setGlossary] = useState<string[]>([]);
   const [term, setTerm] = useState("");
 
@@ -189,6 +178,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
   const pick = (f: File | undefined) => {
     if (!f) return;
     setFileError("");
+    setIsTooLong(false);
     if (!ACCEPT.includes(f.type) && !ACCEPT_EXT.test(f.name))
       return setFileError("Use an MP4, MOV, WebM, MKV or M4V video.");
     if (f.size > limits.maxUploadBytes)
@@ -212,6 +202,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
     if (!Number.isFinite(d)) return;
     if (d > limits.maxVideoSeconds + 0.5) {
       setFileError(`This video is ${fmtTime(d)} long. The limit is ${fmtTime(limits.maxVideoSeconds)}.`);
+      setIsTooLong(true);
       clear();
       return;
     }
@@ -228,6 +219,9 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
       setGlossary([...glossary, t]);
     setTerm("");
   };
+
+  // missing while the API is older than plans: then everyone has it
+  const hasGlossary = me.features?.hasGlossary !== false;
 
   const balance = me.credits.balance;
   const credits = duration ? creditsFor(duration, langs.length) : 0;
@@ -253,7 +247,8 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
       durationS: duration,
       langs,
       voice: voice === "fromVideo" ? { mode: "fromVideo", consent: true } : { mode: "stock" },
-      glossary,
+      speakers,
+      glossary: hasGlossary ? glossary : [],
     });
   };
 
@@ -300,8 +295,8 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
         ))}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div data-reveal className="space-y-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div data-reveal className="space-y-6 lg:space-y-8">
           {/* 1. video */}
           <Step
             n={1}
@@ -310,7 +305,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
             state={stateOf(1, videoDone)}
           >
             {file ? (
-              <div className="flex flex-col gap-4 rounded-[20px] border border-line bg-page p-3 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-4 rounded-[14px] border border-line bg-white/70 p-3 sm:flex-row sm:items-center">
                 <video
                   src={url}
                   muted
@@ -318,7 +313,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                   preload="metadata"
                   onLoadedMetadata={(e) => onMeta(e.currentTarget)}
                   onError={() => setUnreadable(true)}
-                  className="aspect-video w-full flex-none rounded-xl bg-space object-cover sm:w-44"
+                  className="aspect-video w-full flex-none rounded-[7px] bg-space object-cover sm:w-44"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-ink">{file.name}</p>
@@ -334,19 +329,19 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                   ) : null}
                 </div>
                 <div className="flex gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost-dark"
+                    size="sm"
                     onClick={() => input.current?.click()}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors hover:border-ink/25"
+                    lead={<RefreshCw aria-hidden className="size-3.5" />}
                   >
-                    <RefreshCw aria-hidden className="size-3.5" />
                     Replace
-                  </button>
+                  </Button>
                   <button
                     type="button"
                     onClick={clear}
                     aria-label="Remove video"
-                    className="grid size-9 place-items-center rounded-full border border-line bg-white text-ink-soft transition-colors hover:border-ink/25 hover:text-ink"
+                    className="grid size-[2.625rem] place-items-center rounded-full border border-line bg-white text-ink-soft transition-colors hover:border-ink/25 hover:text-ink"
                   >
                     <X aria-hidden className="size-4" />
                   </button>
@@ -370,8 +365,8 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                   pick(e.dataTransfer.files[0]);
                 }}
                 className={cn(
-                  "group flex cursor-pointer flex-col items-center rounded-[20px] border-2 border-dashed px-6 py-10 text-center transition-colors focus-visible:ring-4 focus-visible:ring-violet-100 focus-visible:outline-none sm:py-12",
-                  drag ? "border-violet-400 bg-violet-100" : "border-line bg-page hover:border-violet-300",
+                  "group flex cursor-pointer flex-col items-center rounded-[14px] border-2 border-dashed px-6 py-10 text-center transition-colors focus-visible:ring-4 focus-visible:ring-violet-100 focus-visible:outline-none sm:py-12",
+                  drag ? "border-violet-400 bg-violet-100" : "border-violet-300/60 bg-white/60 hover:border-violet-400",
                 )}
               >
                 <span className="grid size-12 place-items-center rounded-2xl bg-violet-400 text-white transition-transform duration-300 group-hover:-translate-y-0.5">
@@ -394,6 +389,13 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
             {fileError ? (
               <p role="alert" className="mt-3 text-sm text-rose-600">
                 {fileError}
+                {/* every paid plan takes longer videos than Free */}
+                {isTooLong && me.plan?.id === "free" ? (
+                  <>
+                    {" "}
+                    <TextLink href="/pricing">See the plans</TextLink>
+                  </>
+                ) : null}
               </p>
             ) : null}
           </Step>
@@ -422,7 +424,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                     disabled={full}
                     onClick={() => toggleLang(l.api)}
                     className={cn(
-                      "relative flex flex-col items-start rounded-2xl border px-3.5 py-3 text-left transition-colors",
+                      "relative flex flex-col items-start rounded-[14px] border px-3.5 py-3 text-left transition-colors",
                       on
                         ? "border-violet-400 bg-violet-100 text-ink"
                         : "border-line bg-white text-ink hover:border-violet-300 disabled:cursor-not-allowed disabled:opacity-45",
@@ -457,7 +459,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                   <div
                     key={v.id}
                     className={cn(
-                      "overflow-hidden rounded-2xl border transition-colors",
+                      "overflow-hidden rounded-[14px] border transition-colors",
                       !v.ready ? "border-dashed border-line" : on ? "border-violet-400 bg-violet-50" : "border-line",
                     )}
                   >
@@ -510,6 +512,39 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
                 );
               })}
             </div>
+
+            {/* how many people speak: radios, so the arrow keys move between them */}
+            <fieldset className="mt-5">
+              <legend className="text-sm font-medium text-ink">How many people speak?</legend>
+              <p className="mt-0.5 text-sm text-muted">Leave it on Auto if you are not sure.</p>
+              <div className="mt-3 grid grid-cols-5 gap-2">
+                {SPEAKERS.map((s) => {
+                  const on = speakers === s.n;
+                  return (
+                    <label
+                      key={s.n}
+                      className={cn(
+                        "grid h-11 cursor-pointer place-items-center rounded-[14px] border text-sm font-medium transition-colors has-focus-visible:ring-2 has-focus-visible:ring-violet-400 has-focus-visible:ring-offset-2",
+                        on
+                          ? "border-violet-400 bg-violet-100 text-violet-700"
+                          : "border-line bg-white text-ink hover:border-violet-300",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="speakers"
+                        value={s.n}
+                        checked={on}
+                        onChange={() => setSpeakers(s.n)}
+                        className="sr-only"
+                      />
+                      <span aria-hidden>{s.label}</span>
+                      <span className="sr-only">{s.said}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
           </Step>
 
           {/* 4. words */}
@@ -517,65 +552,73 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
             n={4}
             title="Words to keep"
             hint="Names of people, brands or your channel, kept as they are and never translated."
-            state={glossary.length ? "done" : "next"}
+            state={hasGlossary && glossary.length ? "done" : "next"}
             aside={<span className="rounded-full bg-space px-2.5 py-1 text-caption text-muted">Optional</span>}
           >
-            <div>
-              <label htmlFor="glossary" className="sr-only">
-                A word to keep
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="glossary"
-                  value={term}
-                  maxLength={60}
-                  onChange={(e) => setTerm(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addTerm();
-                    }
-                  }}
-                  placeholder="For example, Voctan"
-                  className="h-12 min-w-0 flex-1 rounded-2xl border border-line bg-white px-4 text-base text-ink transition-[border-color,box-shadow] placeholder:text-faint focus:border-violet-400 focus:ring-4 focus:ring-violet-100 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={addTerm}
-                  disabled={!term.trim()}
-                  className="inline-flex h-12 items-center gap-1.5 rounded-full border border-line bg-white px-5 text-ui font-medium text-ink transition-colors hover:border-ink/25 disabled:opacity-50"
-                >
-                  <Plus aria-hidden className="size-4" />
-                  Add
-                </button>
-              </div>
-              {glossary.length ? (
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {glossary.map((g) => (
-                    <li
-                      key={g}
-                      className="inline-flex items-center gap-1 rounded-full bg-violet-100 py-1 pr-1 pl-3 text-sm text-violet-700"
-                    >
-                      {g}
-                      <button
-                        type="button"
-                        aria-label={`Remove ${g}`}
-                        onClick={() => setGlossary(glossary.filter((x) => x !== g))}
-                        className="grid size-6 place-items-center rounded-full text-violet-700 hover:bg-white"
+            {hasGlossary ? (
+              <div>
+                <label htmlFor="glossary" className="sr-only">
+                  A word to keep
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="glossary"
+                    value={term}
+                    maxLength={60}
+                    onChange={(e) => setTerm(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addTerm();
+                      }
+                    }}
+                    placeholder="For example, Voctan"
+                    className="h-12 min-w-0 flex-1 rounded-[14px] border border-line bg-white px-4 text-base text-ink transition-[border-color,box-shadow] placeholder:text-faint focus:border-violet-400 focus:ring-4 focus:ring-violet-100 focus:outline-none"
+                  />
+                  <Button
+                    variant="ghost-dark"
+                    onClick={addTerm}
+                    disabled={!term.trim()}
+                    lead={<Plus aria-hidden className="size-4" />}
+                    className="h-12!"
+                  >
+                    Add
+                  </Button>
+                </div>
+                {glossary.length ? (
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {glossary.map((g) => (
+                      <li
+                        key={g}
+                        className="inline-flex items-center gap-1 rounded-full bg-violet-100 py-1 pr-1 pl-3 text-sm text-violet-700"
                       >
-                        <X aria-hidden className="size-3.5" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
+                        {g}
+                        <button
+                          type="button"
+                          aria-label={`Remove ${g}`}
+                          onClick={() => setGlossary(glossary.filter((x) => x !== g))}
+                          className="grid size-6 place-items-center rounded-full text-violet-700 hover:bg-white"
+                        >
+                          <X aria-hidden className="size-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] bg-space px-4 py-3.5 text-sm text-ink-soft">
+                <LockKeyhole aria-hidden className="size-4 flex-none text-muted" />
+                <span className="mr-auto">Comes with Creator</span>
+                <TextLink href="/pricing">See the plans</TextLink>
+              </p>
+            )}
           </Step>
         </div>
 
         {/* summary */}
         <aside data-reveal aria-label="Summary" className="xl:sticky xl:top-8">
-          <div className={cn(card, "border-line p-5 sm:p-7")}>
+          <div className={cn(card, "p-5 sm:p-7")}>
             <h2 className="h-display text-h4 text-ink">Your dub</h2>
             <dl className="mt-4">
               <Row label="Video">
@@ -612,7 +655,7 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
             </dl>
 
             {/* the price: one total, and how it is worked out under the label */}
-            <div className="mt-5 flex items-center justify-between rounded-[20px] bg-violet-100 px-4 py-3.5">
+            <div className="mt-5 flex items-center justify-between rounded-[14px] bg-violet-100 px-4 py-3.5">
               <div>
                 <p className="text-sm font-medium text-ink">Credits</p>
                 <p className="mt-0.5 font-mono text-xs text-violet-700">
@@ -633,17 +676,9 @@ export function NewDubForm({ onStart }: { onStart: (req: DubRequest) => void }) 
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={start}
-              disabled={Boolean(missing)}
-              className="group mt-5 inline-flex h-11 w-full items-center justify-between rounded-full bg-charcoal pr-1.5 pl-5 text-base font-medium text-white transition-colors hover:bg-charcoal-up disabled:cursor-not-allowed disabled:bg-space disabled:text-faint"
-            >
+            <Button onClick={start} disabled={Boolean(missing)} arrow wide className="mt-5">
               Start dubbing
-              <span className="grid size-8 place-items-center rounded-full bg-white text-ink transition-transform duration-300 group-hover:rotate-45">
-                <ArrowUpRight aria-hidden strokeWidth={2.2} className="size-4" />
-              </span>
-            </button>
+            </Button>
             <p
               aria-live="polite"
               className={cn(

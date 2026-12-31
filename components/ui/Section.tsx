@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
  * A headline in the wordmark's lettering: capitals, one colour. Each entry of
  * `lines` is one line, and slides up from behind a mask when it scrolls into
  * view (components/motion/Reveals). `reveal={false}` leaves the motion to the section.
+ * `quiet`: how many of the last lines are a quieter shade of the same colour.
  */
 export function Title({
   as: Tag = "h2",
@@ -13,18 +14,20 @@ export function Title({
   className,
   id,
   reveal = true,
+  quiet = 0,
 }: {
   as?: "h1" | "h2" | "h3";
   lines: ReactNode[];
   className?: string;
   id?: string;
   reveal?: boolean;
+  quiet?: number;
 }) {
   return (
     <Tag id={id} data-lines={reveal ? "" : undefined} className={cn("h-display", className)}>
       {lines.map((line, i) => (
         <span key={i} className="block overflow-hidden pt-[0.04em] pb-[0.08em]">
-          <span data-line={reveal ? "" : undefined} className="block">
+          <span data-line={reveal ? "" : undefined} className={cn("block", i >= lines.length - quiet && "title-quiet")}>
             {line}
           </span>
         </span>
@@ -54,7 +57,7 @@ export function SectionHead({
 }) {
   const split = layout === "split";
   return (
-    <div className={cn("grid gap-6", split && "lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-16", className)}>
+    <div className={cn("grid gap-7", split && "lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-16", className)}>
       <div>
         <Title lines={lines} className={cn(size, tone === "dark" ? "text-ink" : "text-white")} />
       </div>

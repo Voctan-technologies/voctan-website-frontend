@@ -11,7 +11,7 @@ import { errorText, isDenied, minutes, num, solid } from "./admin/shared";
 import { useSession } from "./Session";
 
 /*
-  The admin side of the workspace (voctan_backend docs/ADMIN.md): a few
+  The admin side of the workspace (voctan_backend docs/api/admin.md): a few
   numbers across the top with the live queue, then two tabs. Accounts makes
   testers and manages credits and sign-ins; Dubs follows every dub for
   support. The API checks the admin role on every call and answers 404 to

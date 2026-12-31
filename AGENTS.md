@@ -1,3 +1,10 @@
+# voctan-website-frontend
+
+All rules for AI tools are in one place: `docs/ai/ai-rules.md`. Read that file before you do anything here, and follow it.
+Don't add rules to this file.
+
+@docs/ai/ai-rules.md
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

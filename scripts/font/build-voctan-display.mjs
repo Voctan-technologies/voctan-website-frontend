@@ -20,6 +20,12 @@
   (the bowls of B, D, P, R start inside the stem), or two strokes share an
   edge with sharp corners (the spine of S).
 
+  Shapes may overlap here, but never in the finished font: mergeShapes.mjs turns each
+  character into clean outlines before it is saved. Windows cuts overlaps out, which
+  showed 3 and 9 with pieces missing on the pricing page.
+
+  Letters that lean away from each other (AY, LT, TA) are pulled together by pairSpacing.mjs.
+
   usage: npm run font
   writes app/fonts/VoctanDisplay.woff2 (used by the site, see app/layout.tsx)
   and public/brand/VoctanDisplay.otf (to install in Figma, Keynote and so on).
@@ -29,6 +35,8 @@ import opentype from "opentype.js";
 import { compress } from "wawoff2";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { mergeShapes } from "./mergeShapes.mjs";
+import { addPairSpacing, pairSpacing } from "./pairSpacing.mjs";
 
 const WOFF_OUT = process.argv[2] ?? "app/fonts";
 const OTF_OUT = process.argv[3] ?? "public/brand";
@@ -508,17 +516,18 @@ def("I", [rect(0, 0, W, H)]);
   ]);
 }
 
-/* ---- S: two arcs sharing the spine, joined with sharp corners so the seam disappears ---- */
+/* ---- S: two arcs sharing the spine, joined with sharp corners so the seam disappears. Both ends are cut flat,
+   level with the line: cut along the curve they made the letter look tilted ---- */
 {
   // lighter horizontals than the other letters, or the counters close up
-  const cx = 275;
-  const ws = 132;
-  const s0 = 290;
+  const cx = 272;
+  const ws = 136;
+  const s0 = 286;
   const s1 = s0 + ws;
   const joint = [[cx, s0, 0], [cx, s1, 0]];
   def("S", [
-    { shape: ring(cx, (s0 + H + OS) / 2, 254, (H + OS - s0) / 2, { a: 32 }, { a: 270 }, WO, ws), corners: joint, r: 40 },
-    { shape: ring(cx, (s1 - OS) / 2, 275, (s1 + OS) / 2, { a: -148 }, { a: 90 }, WO, ws), corners: joint, r: 40 },
+    { shape: ring(cx, (s0 + H + OS) / 2, 258, (H + OS - s0) / 2, { y: 516, near: 10 }, { a: 270 }, WO, ws), corners: joint },
+    { shape: ring(cx, (s1 - OS) / 2, cx, (s1 + OS) / 2, { y: 188, near: -170 }, { a: 90 }, WO, ws), corners: joint },
   ], 30);
 }
 
@@ -599,8 +608,8 @@ def("T", [{ shape: rect(0, H - B, 640, H), r: 40 }, rect(320 - W / 2, 0, 320 + W
   ], 30);
 }
 
-/* ---- figures: solid, except 0 (split like O), 4 (free stem) and 7 (free diagonal) ---- */
-def("0", splitRing(290, 350, 290, 362), 30);
+/* ---- figures: solid, except 4 (free stem) and 7 (free diagonal). The 0 is closed and narrower than the split O ---- */
+def("0", [oval(290, 350, 290, 362), oval(290, 350, 290 - WO, 362 - BO, true)], 30);
 {
   const w = 400;
   const xs = w - W;
@@ -812,6 +821,7 @@ for (const [ch, g] of Object.entries(glyphs)) {
     const corners = (s.corners ?? []).map(([x, y, r]) => [x + dx, y, r]);
     draw(p, moveEdges(s.shape, dx), s.r ?? R, corners, s.hole);
   }
+  mergeShapes(p, ch);
   const code = ch.codePointAt(0);
   const name = /[A-Z]/.test(ch) ? ch : /[0-9]/.test(ch) ? DIGITS[+ch] : NAMES[ch];
   const glyph = new opentype.Glyph({ name, unicode: code, advanceWidth: Math.round(g.sb + x1 - x0 + g.sbR), path: p });
@@ -834,7 +844,9 @@ const font = new opentype.Font({
   glyphs: out,
 });
 
-const otf = Buffer.from(font.toArrayBuffer());
+// letters and the marks that stand beside them; figures keep their own widths, so prices line up
+const pairs = pairSpacing(out, (g) => /^[A-Z]$/.test(g.name) || ["period", "comma", "quoteright", "quotesingle"].includes(g.name));
+const otf = addPairSpacing(Buffer.from(font.toArrayBuffer()), pairs);
 writeFileSync(join(OTF_OUT, "VoctanDisplay.otf"), otf);
 writeFileSync(join(WOFF_OUT, "VoctanDisplay.woff2"), Buffer.from(await compress(otf)));
-console.log(`glyphs: ${out.length}, otf: ${otf.length} bytes`);
+console.log(`glyphs: ${out.length}, spaced pairs: ${pairs.length}, otf: ${otf.length} bytes`);

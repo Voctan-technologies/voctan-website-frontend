@@ -3,8 +3,8 @@
  *
  * Inline text understands a little markup: `**bold**`, `*italic*` and
  * `` `code` ``. Email addresses and https links become links by themselves.
- * The wording is copied exactly from the signed PDFs in public/legal; change
- * both together.
+ * The Privacy and Terms PDFs in public/legal are made from this text
+ * (scripts/makeLegalPdfs.mjs); the cookie ones are not, so change both together.
  */
 export type Inline = string;
 

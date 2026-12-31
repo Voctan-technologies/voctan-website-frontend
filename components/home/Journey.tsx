@@ -3,7 +3,6 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Check } from "lucide-react";
 import { useRef, type CSSProperties } from "react";
 import { liveRing, ringData, setRing, type RingState } from "@/components/motion/ringBus";
 import { cn } from "@/lib/cn";
@@ -18,30 +17,20 @@ type Piece = string | { word: string; scripts: true } | { mark: string[] };
 const LINES: Piece[][] = [
   ["India", "speaks", "in", { word: "many", scripts: true }, "languages."],
   ["Digital", "content", "should", "too."],
-  ["Voctan", "carries", "your", "voice", "into", { mark: ["all", "languages."] }],
+  ["Voctan", "carries", "your", "voice", "into", { mark: ["ten", "languages."] }],
 ];
 
-type Art = "dots" | "wave" | "dial" | "tag";
-
-/** Every figure here is a rule of the product, not a measurement that can drift. */
-const FACTS: Array<{ value: number; unit: string; label: string; note: string; art: Art }> = [
-  { value: 10, unit: "", label: "Languages", note: "Indian Languages + English", art: "dots" },
-  { value: 1, unit: "voice", label: "Your Voice", note: "Voice cloning with explicit user consent", art: "wave" },
-  {
-    value: 30,
-    unit: "d",
-    label: "30-Day Data Retention",
-    note: "Uploaded files and generated dubs are deleted after 30 days, unless saved.",
-    art: "dial",
-  },
-  { value: 100, unit: "%", label: "AI Transparency", note: "AI-generated dubs are clearly identified.", art: "tag" },
+/** Three numbers under it. Only what is true today: no user counts, nothing that differs from plan to plan. */
+const METRICS = [
+  { value: ALL_LANGUAGES.length, unit: "", label: "Languages" },
+  { value: 1, unit: "", label: "Voice, your own" },
+  { value: 100, unit: "%", label: "With consent" },
 ];
 
 const CODES = ALL_LANGUAGES.map((l) => l.code);
 
 /* first letters of four scripts, then the rest as a count */
 const BADGES = ["हि", "த", "বা", "తె"];
-const FACT_WAVE = [0.3, 0.55, 0.85, 0.6, 1, 0.7, 0.45, 0.75, 0.35];
 
 /**
  * Script badges the height of a capital, set in the line. The box holds no text
@@ -76,102 +65,23 @@ function ScriptBadges() {
   );
 }
 
-/* fewer, deeper levels: each steps in by a fifth of the largest (globals.css, .journey-terraces) */
-const TERRACES = 4;
+/* as many as on the dub page (components/dub/WorkPage) */
+const TERRACES = 6;
 
 /**
- * The closing card's staircase (components/ui/Steps), in light: paper-white
- * levels rising into the top-left corner of the screen. Each level is a little
- * whiter than the one under it and casts a soft drop. They settle in one after
- * another while the statement lights up (globals.css, .terrace).
+ * The dub page's staircase, the same drawing in the other corner (the ring has
+ * the right side): paper-white levels rising into the top left of the screen
+ * (globals.css, .corner-terraces). They settle in one after another as the page
+ * takes hold, and are all there before the statement is half lit.
  */
 function Terraces() {
   return (
-    <div aria-hidden data-terraces className="journey-terraces pointer-events-none absolute inset-x-0 top-0 bottom-0">
+    <div aria-hidden className="corner-terraces is-left pointer-events-none absolute top-0 left-0">
       {Array.from({ length: TERRACES }, (_, i) => (
         <span key={i} data-terrace className="terrace gs-hide" style={{ "--i": i } as CSSProperties} />
       ))}
     </div>
   );
-}
-
-/** The small picture on each fact card; it fills as the number counts up. */
-function FactArt({ art }: { art: Art }) {
-  if (art === "dots")
-    return (
-      <span aria-hidden className="grid grid-cols-5 gap-1.25 pt-1.5">
-        {CODES.map((c) => (
-          <i
-            key={c}
-            data-dot
-            data-on="1"
-            className="block size-1.75 rounded-full bg-ink/10 transition-colors duration-300 data-[on=1]:bg-violet-500"
-          />
-        ))}
-      </span>
-    );
-  if (art === "wave")
-    return (
-      <span aria-hidden className="flex h-7 items-center gap-0.75 text-violet-500">
-        {FACT_WAVE.map((h, i) => (
-          <i key={i} className="block w-0.75 rounded-full bg-current" style={{ height: `${h * 100}%` }} />
-        ))}
-      </span>
-    );
-  if (art === "dial")
-    return (
-      <svg aria-hidden viewBox="0 0 32 32" className="size-8 flex-none">
-        <circle cx="16" cy="16" r="13" fill="none" strokeWidth="2.5" className="stroke-ink/10" />
-        <circle
-          data-arc
-          cx="16"
-          cy="16"
-          r="13"
-          fill="none"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          pathLength={1}
-          strokeDasharray="1 1"
-          strokeDashoffset={0}
-          transform="rotate(-90 16 16)"
-          className="stroke-violet-500"
-        />
-        <line data-hand x1="16" y1="16" x2="16" y2="9" strokeWidth="2.2" strokeLinecap="round" className="stroke-ink" />
-        <circle cx="16" cy="16" r="1.9" className="fill-ink" />
-      </svg>
-    );
-  return (
-    <span
-      aria-hidden
-      className="mt-1 inline-flex flex-none items-center gap-1 rounded-full whitespace-nowrap border border-violet-200 bg-violet-50 p-1 font-mono text-[10px] sm:pr-2 sm:pl-1.5 leading-none text-violet-700"
-    >
-      <Check className="size-3" strokeWidth={2.5} />
-      <span className="hidden sm:inline">AI-dubbed</span>
-    </span>
-  );
-}
-
-/* the fixed nav covers the top of the screen down to about here */
-const NAV_CLEAR = 80;
-
-/**
- * Where the section holds still: centred on the screen, unless that would put
- * its first line behind the fixed nav (a short screen, or a section taller than
- * it). Then its content is centred in the space under the nav instead.
- */
-function pinStart(el: HTMLElement) {
-  const h = window.innerHeight;
-  const pad = parseFloat(getComputedStyle(el).paddingTop);
-  let at = (h - el.offsetHeight) / 2;
-  let start = "center center";
-  if (el.offsetHeight > h || at + pad < NAV_CLEAR) {
-    const inner = el.querySelector<HTMLElement>("[data-content]")?.offsetHeight ?? 0;
-    at = Math.round(NAV_CLEAR + Math.max(0, (h - NAV_CLEAR - inner) / 2) - pad);
-    start = `top ${at}px`;
-  }
-  // the terraces reach up to the top of the screen while the section holds still
-  el.querySelector<HTMLElement>("[data-terraces]")?.style.setProperty("top", `${-Math.round(at)}px`);
-  return start;
 }
 
 /**
@@ -200,7 +110,6 @@ export function Journey() {
       const show = (p: number) => setRing(stateAt(p));
 
       const words = gsap.utils.toArray<HTMLElement>("[data-word]");
-      const facts = gsap.utils.toArray<HTMLElement>("[data-fact]");
       const underline = el.querySelector<SVGPathElement>("[data-underline]");
       const terraces = gsap.utils.toArray<HTMLElement>("[data-terrace]");
 
@@ -225,20 +134,20 @@ export function Journey() {
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: el,
-          // the section keeps the page's usual spacing and holds still once it is centred
-          start: () => pinStart(el),
-          end: "+=190%",
+          // the section fills the screen, so it holds still the moment its top meets the top
+          start: "top top",
+          end: "+=90%",
           pin: true,
-          scrub: 0.6,
+          scrub: 0.3,
           onUpdate: (self) => show(self.progress),
         },
       });
       liveRing(el, () => stateAt(tl.scrollTrigger?.progress ?? 0));
-      // the staircase settles in, largest level first, while the words light up
+      // the staircase settles in first, largest level first, so it is whole for most of the hold
       tl.fromTo(
         terraces,
-        { autoAlpha: 0, x: -40, y: -40 },
-        { autoAlpha: 1, x: 0, y: 0, duration: 0.7, stagger: 0.3 },
+        { autoAlpha: 0, x: -24, y: -24 },
+        { autoAlpha: 1, x: 0, y: 0, duration: 0.3, stagger: 0.08 },
         0,
       );
       tl.fromTo(words, { opacity: 0.13 }, { opacity: 1, duration: 0.35, stagger: 0.1 }, 0);
@@ -249,38 +158,22 @@ export function Journey() {
           { strokeDashoffset: 0, opacity: 1, duration: 0.4 },
           ">-0.2",
         );
-      tl.addLabel("facts", ">-0.05").fromTo(
-        facts,
-        { autoAlpha: 0, y: 28 },
-        { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.12 },
-        "facts",
+      // then the numbers. Only the languages count up: half of "100% with consent" would say something wrong
+      tl.fromTo(
+        "[data-metric]",
+        { autoAlpha: 0, y: 18 },
+        { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.14, ease: "power2.out" },
+        ">-0.15",
       );
-      // each card counts up as it arrives, and its picture fills with the number
-      facts.forEach((card, i) => {
-        const num = card.querySelector<HTMLElement>("[data-num]");
-        if (!num) return;
-        const to = Number(num.dataset.num);
-        const dots = card.querySelectorAll<HTMLElement>("[data-dot]");
-        const arc = card.querySelector<SVGElement>("[data-arc]");
-        const hand = card.querySelector<SVGElement>("[data-hand]");
-        const box = { v: 0 };
-        tl.to(
-          box,
-          {
-            v: to,
-            duration: 0.75,
-            onUpdate: () => {
-              const v = Math.round(box.v);
-              num.textContent = String(v);
-              dots.forEach((d, k) => (d.dataset.on = k < v ? "1" : "0"));
-              if (arc) arc.style.strokeDashoffset = String(1 - box.v / to);
-              hand?.setAttribute("transform", `rotate(${(box.v / to) * 360} 16 16)`);
-            },
-          },
-          `facts+=${0.1 + i * 0.12}`,
-        );
-      });
-      tl.to({}, { duration: 0.5 });
+      const num = el.querySelector<HTMLElement>("[data-num]");
+      if (num) {
+        const count = { v: 0 };
+        const write = () => {
+          num.textContent = String(Math.round(count.v));
+        };
+        tl.to(count, { v: ALL_LANGUAGES.length, duration: 0.5, onUpdate: write }, "<");
+      }
+      tl.to({}, { duration: 0.3 });
     },
     { scope: root },
   );
@@ -296,11 +189,11 @@ export function Journey() {
         sub: "languages, one voice",
         lit: "all",
       })}
-      className="relative gutter section-y"
+      className="relative flex min-h-[100svh] items-center gutter section-y"
     >
       <Terraces />
       <div data-content className="relative mx-auto w-full max-w-page">
-        <div className="max-w-[640px]">
+        <div className="max-w-[40rem]">
           <p className="text-balance">
             {LINES.map((line, li) => (
               <span
@@ -344,25 +237,25 @@ export function Journey() {
                             </span>
                           </span>
                         ))}
-                        {/* a brush stroke under the words, clear of the descenders; the mask path draws it in */}
+                        {/* a brush stroke that arches under the words, its middle nearest to them but clear of the descenders; the mask path draws it in */}
                         <svg
                           aria-hidden
-                          viewBox="0 0 300 16"
+                          viewBox="0 0 300 30"
                           preserveAspectRatio="none"
-                          className="pointer-events-none absolute top-[calc(100%-0.04em)] left-[-0.02em] h-[0.34em] w-[calc(100%+0.04em)] overflow-visible"
+                          className="pointer-events-none absolute top-[calc(100%+0.01em)] left-[-0.02em] h-[0.6em] w-[calc(100%+0.04em)] overflow-visible"
                         >
                           <defs>
                             <linearGradient id="journey-ink" x1="0" x2="1" y1="0" y2="0">
                               <stop offset="0" stopColor="#888dda" />
                               <stop offset="1" stopColor="#5d60a2" />
                             </linearGradient>
-                            <mask id="journey-mark" maskUnits="userSpaceOnUse" x="-4" y="-4" width="308" height="24">
+                            <mask id="journey-mark" maskUnits="userSpaceOnUse" x="-4" y="-4" width="308" height="40">
                               <path
                                 data-underline
-                                d="M0 12.6C90 10.6 190 8.6 300 7.2"
+                                d="M0 22C75 3 218 1 300 23"
                                 fill="none"
                                 stroke="#fff"
-                                strokeWidth="10"
+                                strokeWidth="18"
                                 pathLength={1}
                                 strokeDasharray="1 1"
                                 strokeDashoffset={0}
@@ -370,7 +263,7 @@ export function Journey() {
                             </mask>
                           </defs>
                           <path
-                            d="M3 10.8C80 7.6 190 5.8 296 6.6C298.6 6.7 298.6 7.9 296.2 8C190 10.6 90 14 5 14.2C2.2 14.4 0.8 11.2 3 10.8Z"
+                            d="M4.6 22.8C75 7.5 216 5.5 295 23.8C297.6 24.4 298.6 22.2 296.2 21.2C220 -2.5 78 -1 3.6 19.8C1.2 20.6 2.2 23.3 4.6 22.8Z"
                             fill="url(#journey-ink)"
                             mask="url(#journey-mark)"
                           />
@@ -383,28 +276,17 @@ export function Journey() {
             ))}
           </p>
 
-          <ul className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4">
-            {FACTS.map((f) => (
-              <li
-                key={f.label}
-                data-fact
-                className="gs-hide flex flex-col rounded-[20px] border border-ink/[0.07] bg-white/80 p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_18px_36px_-28px_rgb(31_30_38/0.4)] backdrop-blur-sm sm:px-5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <p className="h-display text-h3 text-ink">
-                    <span data-num={f.value}>{f.value}</span>
-                    {f.unit ? <span className="ml-1 text-[0.5em] text-muted">{f.unit}</span> : null}
-                  </p>
-                  <FactArt art={f.art} />
-                </div>
-                <p className="mt-3 text-base font-medium text-ink sm:mt-4">{f.label}</p>
-                {/* short phones keep the number, label and picture, so the pinned view fits under the nav */}
-                <p className="mt-1 text-sm text-muted [@media(max-width:639px)_and_(max-height:760px)]:hidden">
-                  {f.note}
-                </p>
-              </li>
+          <dl className="mt-14 flex gap-x-8 sm:gap-x-14 lg:mt-[4.5rem]">
+            {METRICS.map((m) => (
+              <div key={m.label} data-metric className="flex flex-col-reverse justify-end">
+                <dt className="mt-2 text-caption text-muted sm:text-ui">{m.label}</dt>
+                <dd className="h-display text-h2 text-ink tabular-nums">
+                  {m.unit ? m.value : <span data-num>{m.value}</span>}
+                  {m.unit}
+                </dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </div>
         <p className="sr-only">Supported Languages: {ALL_LANGUAGES.map((l) => l.name).join(", ")}.</p>
       </div>

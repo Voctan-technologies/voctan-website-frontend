@@ -3,13 +3,13 @@
 import {
   AudioLines,
   Captions,
-  Check,
   Download,
   Film,
   LoaderCircle,
   Play,
   Trash2,
   TriangleAlert,
+  VideoOff,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -21,43 +21,25 @@ import {
   getJob,
   getOutputs,
   getSource,
+  retryJob,
   type Job,
   type Output,
-  type StageStatus,
 } from "@/lib/api";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { jobsHref } from "@/lib/site";
 import { applyEvent, isLive, JOB_STAGES, JOB_TITLE, LANGUAGE_STAGES, LANGUAGE_TEXT, languageOf } from "@/lib/dub";
 import { DubPlayer, PlayerAction, type PlayerChoice } from "./DubPlayer";
+import { DubSteps } from "./DubSteps";
 import { fmtBytes, fmtTime } from "./format";
 import { useSession } from "./Session";
+import { ErrorState, LoadingState } from "./States";
 import { LANGUAGE_TONE, Status } from "./Status";
 
 /** Signed links last 15 minutes; fetch new ones a little before that. */
 const LINK_LIFE_MS = 12 * 60 * 1000;
 const stale = (at: number) => Date.now() - at > LINK_LIFE_MS;
 const stamp = () => Date.now();
-
-function StageIcon({ status }: { status?: StageStatus }) {
-  if (status === "done")
-    return (
-      <span className="grid size-6 place-items-center rounded-full bg-violet-400 text-white">
-        <Check strokeWidth={3} className="size-3.5" />
-      </span>
-    );
-  if (status === "running")
-    return (
-      <span className="grid size-6 place-items-center rounded-full bg-violet-100 text-violet-700">
-        <LoaderCircle className="size-3.5 animate-spin" />
-      </span>
-    );
-  if (status === "failed")
-    return (
-      <span className="grid size-6 place-items-center rounded-full bg-rose-100 text-rose-600">
-        <X className="size-3.5" />
-      </span>
-    );
-  return <span className="mx-[7px] block size-2.5 rounded-full border-[1.5px] border-faint/70" />;
-}
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -102,6 +84,7 @@ export function JobView({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [tries, setTries] = useState(0);
   const wasLive = useRef(false);
 
   // follow the job: a snapshot first, then each event; on a dropped stream, reload and follow again
@@ -137,7 +120,7 @@ export function JobView({
       stop();
       clearTimeout(retry);
     };
-  }, [id]);
+  }, [id, tries]);
 
   // the list beside it follows along
   useEffect(() => {
@@ -234,8 +217,8 @@ export function JobView({
   const download = async (lang: string, kind: "mp4Url" | "srtUrl") => {
     setActionError("");
     try {
-      const out = await linkFor(lang);
-      if (out) window.location.assign(out[kind]);
+      const url = (await linkFor(lang))?.[kind];
+      if (url) window.location.assign(url);
     } catch (e) {
       setActionError(e instanceof ApiError ? e.message : "The download link could not be made. Try again.");
     }
@@ -250,6 +233,20 @@ export function JobView({
     } catch (e) {
       setCancelling(false);
       setActionError(e instanceof ApiError ? e.message : "The dub could not be cancelled. Try again.");
+    }
+  };
+
+  const tryAgain = async () => {
+    setActionError("");
+    setBusy(true);
+    try {
+      setJob(await retryJob(id));
+      setTries((n) => n + 1); // follow the live progress again
+      void refresh();
+    } catch (e) {
+      setActionError(e instanceof ApiError ? e.message : "The dub could not be started again.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -268,22 +265,22 @@ export function JobView({
 
   if (missing)
     return (
-      <div className="rounded-[28px] border border-dashed border-line bg-white px-6 py-16 text-center">
-        <h2 className="h-display text-h4 text-ink">Dub not found</h2>
-        <p className="mt-2 text-sm text-muted">It may have been deleted, or it belongs to another account.</p>
-      </div>
+      <ErrorState
+        icon={VideoOff}
+        title="Dub not found"
+        body="It may have been deleted, or it belongs to another account."
+        action={
+          <ButtonLink href={jobsHref} variant="ghost-dark">
+            Back to My dubs
+          </ButtonLink>
+        }
+        className="card rounded-[28px]"
+      />
     );
 
-  if (!job)
-    return (
-      <div role="status" className="flex items-center justify-center gap-2.5 py-24 text-sm text-muted">
-        <LoaderCircle aria-hidden className="size-4 animate-spin" />
-        Loading the dub
-      </div>
-    );
+  if (!job) return <LoadingState label="Loading the dub" />;
 
   const pct = Math.round((job.status === "done" ? 1 : job.progress) * 100);
-  const stages = job.activeTask === "rerender" ? LANGUAGE_STAGES : [...JOB_STAGES, ...LANGUAGE_STAGES];
   const finished = !live;
   /* the API can leave the whole-job stages out of the map once the job has
      moved on; reaching a language stage means they all finished */
@@ -376,12 +373,14 @@ export function JobView({
                   >
                     <Download aria-hidden className="size-4" />
                   </PlayerAction>
-                  <PlayerAction
-                    label={`Download the ${shownMeta.name} subtitles`}
-                    onClick={() => download(shown, "srtUrl")}
-                  >
-                    <Captions aria-hidden className="size-4" />
-                  </PlayerAction>
+                  {shownOut?.srtUrl ? (
+                    <PlayerAction
+                      label={`Download the ${shownMeta.name} subtitles`}
+                      onClick={() => download(shown, "srtUrl")}
+                    >
+                      <Captions aria-hidden className="size-4" />
+                    </PlayerAction>
+                  ) : null}
                 </>
               ) : null
             }
@@ -390,9 +389,9 @@ export function JobView({
 
         {playable.length ? (
           /* the same downloads, spelled out, for whatever is in the player */
-          <div className="mt-4 flex flex-col gap-3 rounded-[24px] border border-line bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:pr-4">
+          <div className="card mt-4 flex flex-col gap-3 rounded-[24px] p-3 sm:flex-row sm:items-center sm:justify-between sm:pr-4">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="grid size-11 flex-none place-items-center rounded-2xl bg-violet-100 text-violet-700">
+              <span className="grid size-11 flex-none place-items-center rounded-xl bg-violet-100 text-violet-700">
                 {shownMeta ? <AudioLines aria-hidden className="size-5" /> : <Film aria-hidden className="size-5" />}
               </span>
               <div className="min-w-0">
@@ -408,38 +407,38 @@ export function JobView({
                 )}
                 <p className="mt-0.5 text-caption text-muted">
                   {shownMeta
-                    ? `Dubbed video${shownOut ? `, ${fmtBytes(shownOut.sizeBytes)}` : ""}, with subtitles`
+                    ? `Dubbed video${shownOut ? `, ${fmtBytes(shownOut.sizeBytes)}` : ""}${shownOut?.srtUrl ? ", with subtitles" : ""}`
                     : "Pick a language on the video to download its dub."}
                 </p>
               </div>
             </div>
-            <div className="flex flex-none gap-2">
-              <button
-                type="button"
+            <div className="flex flex-none flex-wrap gap-2">
+              <Button
+                size="sm"
                 disabled={!shownMeta}
                 onClick={() => download(shown, "mp4Url")}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-charcoal px-4 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-charcoal-up disabled:pointer-events-none disabled:bg-space disabled:text-faint sm:flex-none"
+                lead={<Download aria-hidden className="size-4" />}
+                className="grow sm:grow-0"
               >
-                <Download aria-hidden className="size-4" />
                 Download video
-              </button>
-              <button
-                type="button"
-                disabled={!shownMeta}
-                onClick={() => download(shown, "srtUrl")}
-                className="inline-flex h-10 flex-none items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium whitespace-nowrap text-ink transition-colors hover:border-ink/25 disabled:pointer-events-none disabled:opacity-40"
-              >
-                <Captions aria-hidden className="size-4" />
-                Subtitles
-              </button>
+              </Button>
+              {shownOut?.srtUrl ? (
+                <Button
+                  variant="ghost-dark"
+                  size="sm"
+                  disabled={!shownMeta}
+                  onClick={() => download(shown, "srtUrl")}
+                  lead={<Captions aria-hidden className="size-4" />}
+                  className="grow sm:grow-0"
+                >
+                  Subtitles
+                </Button>
+              ) : null}
             </div>
           </div>
         ) : null}
 
-        <section
-          aria-labelledby="langs-title"
-          className="mt-5 rounded-[28px] border border-line bg-white p-5 shadow-[0_1px_2px_rgb(31_30_38/0.04)] sm:p-7"
-        >
+        <section aria-labelledby="langs-title" className="card mt-5 rounded-[28px] p-5 sm:p-7">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h3 id="langs-title" className="h-display text-h4 text-ink">
               Languages
@@ -483,7 +482,7 @@ export function JobView({
                       type="button"
                       aria-pressed={on}
                       onClick={() => choose(l.lang)}
-                      className="group block w-full rounded-[20px] border border-line bg-white p-4 text-left transition-colors hover:border-violet-300 aria-pressed:border-violet-400 aria-pressed:bg-violet-100"
+                      className="group block w-full rounded-[14px] border border-line bg-white p-4 text-left transition-colors hover:border-violet-300 aria-pressed:border-violet-400 aria-pressed:bg-violet-100"
                     >
                       {head}
                       <span
@@ -497,7 +496,7 @@ export function JobView({
                       </span>
                     </button>
                   ) : (
-                    <div className="rounded-[20px] border border-line bg-page p-4">{head}</div>
+                    <div className="rounded-[14px] border border-line bg-white/50 p-4">{head}</div>
                   )}
                 </li>
               );
@@ -505,7 +504,7 @@ export function JobView({
           </ul>
         </section>
 
-        <div className="mt-5 rounded-[28px] border border-line bg-white p-5 shadow-[0_1px_2px_rgb(31_30_38/0.04)] sm:p-7">
+        <div className="card mt-5 rounded-[28px] p-5 sm:p-7">
           {!expired ? (
             <div>
               <div className="flex items-center justify-between">
@@ -520,32 +519,9 @@ export function JobView({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-label="Dub progress"
-                className="mt-4 h-2 overflow-hidden rounded-full bg-violet-100"
-              >
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out-soft)]",
-                    job.status === "failed" ? "bg-rose-300" : "bg-violet-400",
-                  )}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-
-              {/* read top to bottom, then the second column */}
-              <ol className={cn("mt-6 grid gap-x-10", stages.length > 5 && "sm:grid-flow-col sm:grid-rows-5")}>
-                {stages.map((s) => {
-                  const st = stageOf(s.key);
-                  return (
-                    <li
-                      key={s.key}
-                      className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0 sm:[&:nth-child(5)]:border-b-0"
-                    >
-                      <StageIcon status={st} />
-                      <span className={cn("text-sm", st ? "text-ink" : "text-faint")}>{s.label}</span>
-                    </li>
-                  );
-                })}
-              </ol>
+                className="sr-only"
+              />
+              <DubSteps job={job} stageOf={stageOf} />
             </div>
           ) : null}
 
@@ -560,9 +536,14 @@ export function JobView({
               Credits for the languages that did not finish have gone back to your balance.
             </p>
           ) : null}
+          {job.canRetry ? (
+            <Button size="sm" className="mt-4" onClick={tryAgain} disabled={busy}>
+              Try again
+            </Button>
+          ) : null}
           {job.status === "expired" ? (
             <p className="mt-5 text-sm leading-relaxed text-muted first:mt-0">
-              Uploads and dubs are deleted 30 days after they are made. Start a new dub to make this one again.
+              The files of this dub are deleted. Start a new dub to make it again.
             </p>
           ) : null}
           {job.warnings.length ? (
@@ -579,36 +560,43 @@ export function JobView({
           <div className="mt-6 border-t border-line pt-5">
             <div className="-ml-4 flex flex-wrap items-center gap-2">
               {live ? (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost-dark"
+                  size="sm"
                   onClick={cancel}
                   disabled={cancelling}
-                  className="ml-4 inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-ink-soft transition-colors hover:border-ink/25 hover:text-ink disabled:opacity-55"
+                  aria-busy={cancelling}
+                  lead={
+                    cancelling ? (
+                      <LoaderCircle aria-hidden className="size-4 animate-spin" />
+                    ) : (
+                      <X aria-hidden className="size-4" />
+                    )
+                  }
+                  className="ml-4"
                 >
-                  {cancelling ? (
-                    <LoaderCircle aria-hidden className="size-4 animate-spin" />
-                  ) : (
-                    <X aria-hidden className="size-4" />
-                  )}
                   {cancelling ? "Stopping" : "Cancel dub"}
-                </button>
+                </Button>
               ) : null}
               {confirmDelete ? (
                 <span className="ml-4 inline-flex flex-wrap items-center gap-2">
                   <span className="text-sm text-ink-soft">Delete this dub and its files?</span>
-                  <button
-                    type="button"
+                  <Button
+                    variant="danger"
+                    size="sm"
                     onClick={remove}
                     disabled={busy}
-                    className="inline-flex h-10 items-center gap-2 rounded-full bg-rose-600 px-4 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-60"
+                    aria-busy={busy}
+                    lead={
+                      busy ? (
+                        <LoaderCircle aria-hidden className="size-4 animate-spin" />
+                      ) : (
+                        <Trash2 aria-hidden className="size-4" />
+                      )
+                    }
                   >
-                    {busy ? (
-                      <LoaderCircle aria-hidden className="size-4 animate-spin" />
-                    ) : (
-                      <Trash2 aria-hidden className="size-4" />
-                    )}
                     Delete
-                  </button>
+                  </Button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}

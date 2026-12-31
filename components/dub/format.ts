@@ -4,6 +4,16 @@ export const fmtTime = (s: number) => {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 };
 
+/** "2026-12-30T…" → "30 December 2026" */
+export const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+
+/** How long an account's files stay, from its own limit: 72 → "3 days". */
+export const fmtDays = (hours: number) => {
+  const days = Math.round(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"}`;
+};
+
 /** Bytes as "12.4 MB" (or KB for small files). */
 export const fmtBytes = (b: number) =>
   b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;

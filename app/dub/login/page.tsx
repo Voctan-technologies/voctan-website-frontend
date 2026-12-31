@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { AuthFrame } from "@/components/dub/auth/AuthFrame";
 import { LoginForm } from "@/components/dub/LoginForm";
 
 export const metadata: Metadata = {
@@ -11,13 +11,8 @@ export const metadata: Metadata = {
 /* Sign in to the workspace, then back to the page that asked (?next=). */
 export default function LoginPage() {
   return (
-    <>
-      <div aria-hidden className="top-wash pointer-events-none absolute inset-x-0 top-0 h-[80svh]" />
-      <div className="relative">
-        <Suspense>
-          <LoginForm />
-        </Suspense>
-      </div>
-    </>
+    <AuthFrame>
+      <LoginForm />
+    </AuthFrame>
   );
 }
