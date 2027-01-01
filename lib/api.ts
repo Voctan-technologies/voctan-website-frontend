@@ -187,12 +187,15 @@ type SentTo = { sentTo: string };
 /** 404 while the API is older than sign-up. */
 export const getAuthOptions = () => api<AuthOptions>("/auth/options");
 export const register = (body: { email: string; password: string; name?: string; acceptsTerms: true }) =>
-  api<SentTo>("/auth/register", { method: "POST", body });
-/** Opens the account and signs in. A link works once. */
+  api<SentTo>("/auth/register", { method: "POST", body: { ...body, confirmBy: "code" } });
+/** Opens the account and signs in this browser. */
+export const verifyEmailCode = (email: string, code: string) =>
+  api<{ user: User }>("/auth/verify-email", { method: "POST", body: { email, code } });
+/** The same with the link from an email sent before codes. It works once. */
 export const verifyEmail = (token: string) =>
   api<{ user: User }>("/auth/verify-email", { method: "POST", body: { token } });
 export const resendVerification = (email: string) =>
-  api<SentTo>("/auth/verify-email/resend", { method: "POST", body: { email } });
+  api<SentTo>("/auth/verify-email/resend", { method: "POST", body: { email, confirmBy: "code" } });
 export const forgotPassword = (email: string) =>
   api<SentTo>("/auth/forgot-password", { method: "POST", body: { email } });
 /** Sets the password and signs in. A link works once. */

@@ -5,9 +5,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { authMe, login, resendVerification } from "@/lib/api";
 import { ApiError, errorMessage } from "@/lib/api-error";
 import { forgotPath, safeNext, signupPath } from "@/lib/site";
+import { EnterCode } from "./auth/EnterCode";
 import {
   AuthCard,
-  CheckInbox,
   EarlyAccess,
   EmailField,
   GoogleLogin,
@@ -92,7 +92,7 @@ export function LoginForm() {
     setIsBusy(false);
   };
 
-  if (sentTo) return <CheckInbox sentTo={sentTo} lives="24 hours" onResend={() => resendVerification(sentTo)} />;
+  if (sentTo) return <EnterCode sentTo={sentTo} next={next} />;
 
   const shownError = error ?? linkError;
   return (
@@ -132,7 +132,7 @@ export function LoginForm() {
               disabled={isBusy}
               className="mt-2 block font-medium underline underline-offset-4 disabled:opacity-60"
             >
-              Send the email again
+              Send me a code
             </button>
           ) : null}
         </Notice>

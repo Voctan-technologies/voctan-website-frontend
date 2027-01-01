@@ -10,9 +10,8 @@ import type { Industry } from "@/lib/industries";
     studio   the same reel three times
   Phones have no room for the lines in the arena and the studio, so they show the language names only.
 
-  The photos are in public/rooms, cropped from Jiya's About page (pull request 3). According to it they are from Unsplash:
-    scene-class   I4lLt9g8i3k  CIMT Hooghly      scene-reel    01_cE4yUgOA  Hitesh Choudhary
-    scene-team    l7UvNkgkjJI  Alef Morais
+  The photos are in public/rooms: scene-class-2, scene-team-2 and scene-reel-2, sent by the author on 1 January 2027 for
+  Home. (The ones before them, scene-class, scene-team and scene-reel, were Unsplash photos from Jiya's About page.)
 */
 
 type Line = { code: string; native: string; text: string };
@@ -70,7 +69,13 @@ function ClassScene({ lines }: { lines: Line[] }) {
   return (
     <div className="flex h-full flex-col gap-2">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] lg:absolute lg:inset-0 lg:aspect-auto">
-        <Image src="/rooms/scene-class.jpg" alt="" fill sizes="(width >= 64rem) 56vw, 100vw" className="object-cover" />
+        <Image
+          src="/rooms/scene-class-2.jpg"
+          alt=""
+          fill
+          sizes="(width >= 64rem) 56vw, 100vw"
+          className="object-cover"
+        />
       </div>
       {lines.map((l, i) => (
         <p
@@ -100,7 +105,7 @@ function ArenaScene({ lines }: { lines: Line[] }) {
             style={{ left: `calc(${-i} * (100% + var(--gap)))` }}
           >
             <Image
-              src="/rooms/scene-team.jpg"
+              src="/rooms/scene-team-2.jpg"
               alt=""
               fill
               sizes="(width >= 64rem) 56vw, 100vw"
@@ -125,7 +130,13 @@ function StudioScene({ lines }: { lines: Line[] }) {
             i === 1 ? "h-full w-[36%]" : "h-[82%] w-[30%]",
           )}
         >
-          <Image src="/rooms/scene-reel.jpg" alt="" fill sizes="(width >= 64rem) 20vw, 36vw" className="object-cover" />
+          <Image
+            src="/rooms/scene-reel-2.jpg"
+            alt=""
+            fill
+            sizes="(width >= 64rem) 20vw, 36vw"
+            className="object-cover object-[55%_50%]"
+          />
           <Caption line={l} />
         </div>
       ))}

@@ -136,12 +136,33 @@ in `docs/architecture/overview.md`.
   stand for Voctan. Replace them on Home (ids at the top of `components/home/RoomScenes.tsx`), About
   (`class-colour.jpg`, I4lLt9g8i3k, l7UvNkgkjJI, 01_cE4yUgOA) and Solutions (2uX_7L_10rM, l7UvNkgkjJI, Hg3BHX6U5jg).
   Worst: the reel (one face) and the class (pupils).
-- [ ] The demo clips (Results lecture, Studio lecture, five industry videos): permission to use each clip and the
+- [ ] The demo clips (Results lecture, Studio lecture, seven industry videos): permission to use each clip and the
   speaker's yes to the dubbed voice, which our Trust section promises. Then move the files out of `public/dev-preview/`
   and set `isCleared: true`. Until then a real build shows drawings.
 - [ ] Someone who reads each language checks: the nine lines in the Home rooms, the gravity sentence (Tamil, Bengali) and
   the transcript (Hindi) on About, and listens once to the Results and industry dubs.
-- [ ] The esports video for Gaming; the Tamil dub of the podcast (the file sent as Tamil is Hindi).
+- [x] New clips (1 January 2027, the author: "updated videos for the site"): H. C. Verma, Walter Lewin, IShowSpeed and
+  Dhruv Rathee dubbed again in Hindi, English, Tamil, Telugu, Bengali and Punjabi, and two for Gaming, an F1 race
+  (`rooms/race`) and a World Cup football match (`rooms/match`). Both are real TV footage, not game play, so clearing
+  them means the rights holders (Formula 1, FIFA). The Walter Lewin files also replace the Results clip on Home. Made
+  with `scripts/makeResult.mjs`; the files came without language names, so each was found with Whisper (run on this
+  machine) and by matching the originals to the old clips. All `isCleared: false`: they show under `npm run dev` and on
+  the test link only. Old files: `site-clips-before-2027-01-01.tgz`.
+- [ ] The Tamil dub of the podcast (the file sent as Tamil is Hindi); no new podcast files came with the rest.
+- [x] New photos (1 January 2027, from the author): Home's three rooms (`public/rooms/scene-class-2`, `scene-team-2`,
+  `scene-reel-2`) and Solutions' Studio and Streamers (`public/products/studio-2`, `stream-2`); Live keeps its stadium.
+  The old files stay in `public/` unused until the author says they can go. The two Solutions photos carry screens of
+  their own, so what we drew over them is gone (the author: "just keep the photos only"); Live is unchanged.
+- [x] "From one voice to ten" jittered on real phones while scrolling (the author, 1 January 2027; fine in the desktop
+  phone view). The charcoal (`PageTone.tsx`) and the wheel (`VoiceRing.tsx`) were screen-fixed layers moved by script
+  on every scroll step, which trails a phone's own (touch) scrolling. Below 1024 px the charcoal is now a block over the
+  section and the seated wheel's frame is laid on the page, so the page carries both; the Trust wheel on Home too.
+  Measured in Chrome as a 390 px phone: right after a 150 px scroll, before any script runs, the wheel is 0 px off its
+  seat (the old way: 150 px). Backup: `before-phone-scroll-fix-2027-01-01.tgz`. [ ] The author checks on a real phone.
+- [x] Sign-up with a 6-digit code (1 January 2027): applied from `../voctan-signup-code.patch` (from the backend work):
+  `auth/EnterCode.tsx`, and sign-up, sign-in and `/dub/verify` open it. The live API already takes codes (checked). In
+  `npm run dev` the code 000000 is always wrong. Checked in Chrome with sample data: a wrong code empties the box, the
+  right one opens `/dub`.
 - [ ] The author confirms the "Also a fit for" list on Solutions: news, podcasts, training, public information.
 
 **Texts and legal.**
@@ -216,6 +237,8 @@ Kept in `../.voctan-backups/`, outside the repo. Before a redesign, save the fil
 
 | File | What it is |
 | --- | --- |
+| `before-phone-scroll-fix-2027-01-01.tgz` | The charcoal and the wheel moved by script on every scroll step on phones too (`components/motion/PageTone.tsx`, `VoiceRing.tsx`) |
+| `site-clips-before-2027-01-01.tgz` | The demo clips before the new files of 1 January 2027 (`public/dev-preview/rooms/`, `public/dev-preview/results/lecture/`, with an unused `voices.json`); not in git |
 | `editor-two-shapes-2027-01-01.tgz` | The editor with a layout per video shape, before the lines, the video's room and the timeline were made calmer (1 January 2027): lines with a grey box each and borders, the timeline as a card of boxed blocks with a ruler (`components/dub/editor/`, `DubPlayer.tsx`, `lib/preview.ts`) |
 | `editor-before-video-on-top-2027-01-01.tgz` | The editor before the video went on top (1 January 2027): one screen that never scrolls, the video left, the languages and timeline under it, the lines in a column on the right (`components/dub/editor/`, `DubPlayer.tsx`) |
 | `editor-before-redo-2027-01-01.tgz` | My dubs and the editor before the editor was remade (1 January 2027): the lines in a strip under the video, a pencil to change one, the side panel (`components/dub/editor/`, `CreateBar.tsx`, `DubHome.tsx`, `JobList.tsx`) |

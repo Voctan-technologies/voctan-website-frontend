@@ -96,8 +96,27 @@ const ROOM_VIDEOS: Record<string, RoomVideo[]> = {
       isCleared: false,
     },
   ],
-  // the esports video comes later: until then the arena is drawn
-  gaming: [],
+  // real TV footage (1 January 2027), not game play: cleared only with the rights holder's permission
+  gaming: [
+    {
+      label: "Two Formula 1 cars fight for a place into a corner, with the TV commentary",
+      credit: "Formula 1 TV broadcast",
+      folder: "/dev-preview/rooms/race",
+      voices: ["en", "hi", "ta", "te", "bn", "pa"],
+      voice: "hi",
+      face: "55% 40%",
+      isCleared: false,
+    },
+    {
+      label: "A World Cup football match, with the TV commentary",
+      credit: "FIFA World Cup 2026 TV broadcast",
+      folder: "/dev-preview/rooms/match",
+      voices: ["en", "hi", "ta", "te", "bn", "pa"],
+      voice: "hi",
+      face: "55% 45%",
+      isCleared: false,
+    },
+  ],
   creators: [
     {
       label: "A streamer takes on a robot in a long jump contest",

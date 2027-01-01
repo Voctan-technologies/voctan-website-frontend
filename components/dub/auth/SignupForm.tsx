@@ -3,14 +3,14 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ButtonLink } from "@/components/ui/Button";
-import { authMe, register, resendVerification } from "@/lib/api";
+import { authMe, register } from "@/lib/api";
 import { errorMessage } from "@/lib/api-error";
 import { loginHref, safeNext } from "@/lib/site";
 import { Tick } from "../Tick";
+import { EnterCode } from "./EnterCode";
 import {
   AuthCard,
   BackToLogin,
-  CheckInbox,
   EmailField,
   Field,
   GoogleLogin,
@@ -23,7 +23,7 @@ import {
   useOnLeave,
 } from "./shared";
 
-/** Make an account: the form, then "Check your inbox". The person can sign in once they open the link we email. */
+/** Make an account: the form, then the code we email, on the same page. The right code signs the person in. */
 export function SignupForm() {
   const router = useRouter();
   const wanted = useSearchParams().get("next");
@@ -73,7 +73,7 @@ export function SignupForm() {
     setIsBusy(false);
   };
 
-  if (sentTo) return <CheckInbox sentTo={sentTo} lives="24 hours" onResend={() => resendVerification(sentTo)} />;
+  if (sentTo) return <EnterCode sentTo={sentTo} next={next} />;
 
   if (!options?.canSignUp) {
     // the API did not answer: that is not the same as "closed"

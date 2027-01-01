@@ -7,20 +7,12 @@ import { Button } from "@/components/ui/Button";
 import { resendVerification, verifyEmail } from "@/lib/api";
 import { ApiError, errorMessage } from "@/lib/api-error";
 import { dubHref } from "@/lib/site";
-import {
-  AuthCard,
-  BackToLogin,
-  CheckInbox,
-  EmailField,
-  Notice,
-  SubmitButton,
-  useLinkToken,
-  useOnLeave,
-} from "./shared";
+import { EnterCode } from "./EnterCode";
+import { AuthCard, BackToLogin, EmailField, Notice, SubmitButton, useLinkToken, useOnLeave } from "./shared";
 
 /**
- * Where the link in the sign-up email leads. The link works once, and mail scanners and React's development mode
- * open pages too, so nothing is confirmed until the person presses the button.
+ * Where the link in a sign-up email from before codes leads. The link works once, and mail scanners and React's
+ * development mode open pages too, so nothing is confirmed until the person presses the button.
  */
 export function VerifyEmail() {
   const router = useRouter();
@@ -65,17 +57,17 @@ export function VerifyEmail() {
     setIsBusy(false);
   };
 
-  if (sentTo) return <CheckInbox sentTo={sentTo} lives="24 hours" onResend={() => resendVerification(sentTo)} />;
+  if (sentTo) return <EnterCode sentTo={sentTo} next={dubHref} />;
 
   if (token === null || (token && token === spentToken))
     return (
-      <AuthCard title="Get a new link" onSubmit={sendNew} foot={<BackToLogin />}>
+      <AuthCard title="Get a code" onSubmit={sendNew} foot={<BackToLogin />}>
         <Notice isQuiet={token === null}>
-          {error || "This page needs the link from our email. Open it there again, or ask for a new one here."}
+          {error || "This page needs the link from our email. Open it there again, or ask for a code here."}
         </Notice>
         <EmailField value={email} onChange={setEmail} className="mt-5" />
         <SubmitButton isBusy={isBusy} busyText="Sending">
-          Send a new link
+          Send me a code
         </SubmitButton>
       </AuthCard>
     );

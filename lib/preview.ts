@@ -10,7 +10,7 @@
     google@…  signs in with Google only, without a password
     new@…     the email is not confirmed yet
     limit@…   too many tries
-  Any other email is the admin. The password "wrong" is always wrong, the link
+  Any other email is the admin. The password "wrong" and the code 000000 are always wrong, the link
   /dub/verify#token=expired is too old (/dub/reset too), and ?preview=old or
   ?preview=closed on a sign-in page shows it with an API older than sign-up, or
   with sign-up closed.
@@ -572,6 +572,8 @@ function answerAuth(call: string, sent: Record<string, unknown>): unknown {
   const who = email.split("@")[0];
   if (who === "limit")
     throw new ApiError("RATE_LIMITED", "Too many requests. Please wait and try again.", 429, { retryAfterS: 1260 });
+  if (sent.code === "000000")
+    throw new ApiError("CODE_WRONG", "That code is wrong or too old. Check our newest email, or ask for a new code.", 400);
   if (sent.token === "expired")
     throw new ApiError("LINK_EXPIRED", "This link was already used or is too old. Ask for a new one.", 410);
 

@@ -341,6 +341,21 @@ export function VoiceRing() {
       }
       let stateAt = -1;
 
+      /* Phones and tablets: while the ring sits in a seat, its frame is laid on the page instead of the screen, so the
+         page carries it. Moved to the seat on every scroll step, it trailed a finger's scroll on a real phone and the
+         section jittered (the author, 1 January 2027); now each step only turns and fades it. Returns where the
+         frame's top is on screen. */
+      const box = frame.current;
+      let isCarried = false;
+      const carry = (on: boolean) => {
+        if (!box || !mobile) return 0;
+        if (on !== isCarried) {
+          isCarried = on;
+          box.style.position = on ? "absolute" : "";
+        }
+        return on ? box.getBoundingClientRect().top : 0;
+      };
+
       // The ring's pose is worked out from the scroll position alone, so any
       // jump (a link, the End key) lands on exactly the right pose. Lenis
       // smooths the scroll itself, as on Bharat Dub.
@@ -375,16 +390,19 @@ export function VoiceRing() {
         const from = riders[i];
         const to = riders[Math.min(i + 1, riders.length - 1)];
         const rider = from ?? to;
+        let isSeated = false;
         if (rider && !from && a.o > 0 && t < GOES_OUT) {
           // it was on screen elsewhere: it goes out there first, before it comes in with its seat
           Object.assign(pose, a, { o: a.o * (1 - t / GOES_OUT) });
         } else if (rider) {
           const place = from ? a : b;
+          isSeated = true;
+          const lift = carry(true);
           const seat = rider.getBoundingClientRect();
           Object.assign(pose, place, {
             rot: pose.rot,
             x: (seat.left + seat.width / 2) / vw(),
-            y: (seat.top + seat.height / 2) / vh(),
+            y: (seat.top + seat.height / 2 - lift) / vh(),
             r: seat.width / 2 / Math.min(vw(), vh()),
           });
           if (from && b !== a) pose.o = place.o * gsap.utils.clamp(0, 1, (1 - t) / 0.3);
@@ -394,6 +412,7 @@ export function VoiceRing() {
         // it crosses the next section's words, so it turns faint on the way and comes back.
         // A short first journey (the wheel hardly moves down) crosses nothing.
         // After a hold it stands where it is, whole, while the next section slides over it, and goes out behind that.
+        if (!isSeated) carry(false);
         const isCovered = hasHold && i === 1 && b.o === 0;
         if (rider) {
           // it crosses nothing
@@ -436,7 +455,12 @@ export function VoiceRing() {
       render(window.scrollY);
     };
     mm.add("(min-width: 1024px)", () => travel(false));
-    mm.add("(max-width: 1023.98px)", () => travel(true));
+    mm.add("(max-width: 1023.98px)", () => {
+      travel(true);
+      return () => {
+        if (frame.current) frame.current.style.position = "";
+      };
+    });
     return forgetRingMove;
   });
 
