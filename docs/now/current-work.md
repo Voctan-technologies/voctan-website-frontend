@@ -161,6 +161,10 @@ in `docs/architecture/overview.md`.
   and the Solutions cards the photo is drawn wider than its box, but `sizes` gave the box, so the browser loaded a
   file up to 3 times too small (the reel: 640 px wide, drawn 1,640 to 2,000 device pixels). Each `sizes` is now the
   drawn width, measured in Chrome at 1440 px (2x) and 390 px (3x): nothing is stretched more than 1.1 times.
+- [x] New prices in rupees (the author, 1 January 2027): Starter ₹599, Creator ₹1,799, Pro ₹4,999 a month (were 499,
+  1,499 and 3,999), in `lib/pricing.ts`; per minute and yearly follow by themselves (₹40, ₹30, ₹25 a minute). Dollar
+  prices unchanged ($7, $19, $49). [ ] The 10-minute top-up (₹349, ₹35 a minute) now costs less per minute than
+  Starter: the author to decide if that is meant.
 - [x] The site said line editing was "coming soon", but the editor is live (checked on the live API: every paid plan,
   re-speaking a line costs no credits, none on Free). The FAQ answer on Home now says so, and the "Coming soon" marks
   are gone from "Edit any line" on About and Pricing.
