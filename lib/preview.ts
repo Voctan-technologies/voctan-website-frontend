@@ -20,7 +20,13 @@
 
   Videos come from public/dev-preview/, which is kept out of git: orig.mp4 is
   every original, and en.mp4 / pa.mp4 are the dubs (other languages play
-  en.mp4). Drop in any short clips with those names.
+  en.mp4). Drop in any short clips with those names; tall ones, like a reel.
+  wide.mp4, a wide clip like a YouTube video, is the original and every dub of
+  the partly ready sample, so the editor's layout for wide videos can be seen.
+
+  Every finished dub has sample lines (the same English line in every language),
+  which can be changed and voiced again; "Add a language" adds it ready at once;
+  the glossary keeps what is added until the page is reloaded.
 */
 
 import { ApiError } from "./api-error";
@@ -30,6 +36,7 @@ import type {
   AdminPlans,
   AdminUser,
   AuthOptions,
+  GlossaryItem,
   Job,
   JobEvent,
   JobLanguage,
@@ -40,6 +47,7 @@ import type {
   PlanFeatures,
   PlanId,
   QueueCounts,
+  Segment,
   StageStatus,
   User,
 } from "./api";
@@ -51,6 +59,8 @@ const media = (lang: string) => {
   const short = lang.split("-")[0];
   return `${MEDIA}${DUB_FILES.has(short) ? short : "en"}.mp4`;
 };
+/** The sample played as a wide video: its original and every dub are wide.mp4. */
+const WIDE_JOB = "preview-partial";
 
 const NOW = Date.now();
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
@@ -252,8 +262,18 @@ const isLive = (j: Job) => j.status === "queued" || j.status === "running";
 /** On Free the files stay 3 days, not 30. */
 const FREE_EXPIRY = ahead(71);
 
+/** Languages added to a finished dub from its page ("Add a language"): they are ready at once here. */
+const added = new Map<string, string[]>();
+
 function allJobs(): Job[] {
   return [liveJob(), ...FIXED]
+    .map((j) => {
+      const more = (added.get(j.id) ?? []).filter((c) => !j.languages.some((l) => l.lang === c));
+      const languages = [...j.languages, ...more.map((c) => lang(c, "done"))];
+      const changed = (code: string) =>
+        [...edits.keys()].some((t) => t.startsWith(`${j.id}-`) && t.endsWith(`-${code}`));
+      return { ...j, languages: languages.map((l) => ({ ...l, hasChanges: changed(l.lang) })) };
+    })
     .map((j) => (person() === "free" && j.status !== "expired" ? { ...j, expiresAt: FREE_EXPIRY } : j))
     .filter((j) => !deleted.has(j.id))
     .map((j) =>
@@ -298,11 +318,91 @@ const outputsOf = (j: Job): Output[] =>
         .filter((l) => l.hasOutput)
         .map((l) => ({
           lang: l.lang,
-          mp4Url: media(l.lang),
+          mp4Url: j.id === WIDE_JOB ? `${MEDIA}wide.mp4` : media(l.lang),
           srtUrl: `${MEDIA}sample.srt`,
           sizeBytes: 2_200_000,
           createdAt: l.renderedAt ?? ago(5),
         }));
+
+// ---------- lines and glossary ----------
+
+/** Sample lines, cycled over each dub's length. Every language gets the English line: this is sample data only. */
+const LINES: [string, string][] = [
+  ["Aaj hum aaye hain ek roadside dhaabe par.", "Today we are at a roadside dhaba."],
+  ["Sirf sau rupaye mein poori thali milti hai.", "A full thali costs just a hundred rupees here."],
+  ["Dal, sabzi, chawal aur garam garam roti.", "Dal, a vegetable, rice and hot rotis."],
+  ["Taste ekdum ghar jaisa hai.", "It tastes just like home."],
+  ["Aur sabse achhi baat, refill unlimited hai.", "And the best part: the refills are unlimited."],
+  ["Location description mein hai, zaroor try karna.", "The location is in the description. Do try it."],
+];
+/** Edits not voiced yet, by translation id; and the ones voiced again. */
+const edits = new Map<string, string>();
+const voiced = new Map<string, string>();
+
+function segmentsOf(j: Job, code: string): Segment[] {
+  const length = j.durationS ?? 10;
+  const n = Math.max(3, Math.min(24, Math.round(length / 2.6)));
+  const step = length / n;
+  return Array.from({ length: n }, (_, i) => {
+    const [src, en] = LINES[i % LINES.length];
+    const id = `${j.id}-${i}-${code}`;
+    const text = edits.get(id) ?? voiced.get(id) ?? en;
+    return {
+      id: `${j.id}-${i}`,
+      idx: i,
+      startS: +(i * step + 0.15).toFixed(2),
+      endS: +((i + 1) * step - 0.25).toFixed(2),
+      srcText: src,
+      translations: [
+        {
+          id,
+          lang: code,
+          text,
+          edited: edits.has(id) || voiced.has(id),
+          needsVoice: edits.has(id),
+          fitSpeed: i % 6 === 2 ? 1.32 : 1,
+          flagged: i % 6 === 2 && !voiced.has(id),
+          flagReason:
+            i % 6 === 2 && !voiced.has(id)
+              ? "Spoken 1.3 times faster to fit its time. A shorter line sounds better."
+              : null,
+          unspoken: i % 6 === 4,
+        },
+      ],
+    };
+  });
+}
+
+const GLOSSARY: GlossaryItem[] = [
+  { id: "g-voctan", term: "Voctan", note: "Our name", global: true },
+  { id: "g-youtube", term: "YouTube", note: null, global: true },
+  { id: "g-1", term: "junglifoodie", note: "The channel's name", global: false },
+  { id: "g-2", term: "Thali", note: null, global: false },
+];
+
+function answerGlossary(method: string, id: string | undefined, sent: Record<string, unknown>): unknown {
+  if (method === "GET") return { items: [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term)) };
+  if (method === "POST") {
+    if (!me().features?.hasGlossary)
+      throw new ApiError("PLAN_LIMIT", "The glossary is not part of the Free plan. It starts with Creator.", 403, {
+        feature: "hasGlossary",
+        upgradeTo: "creator",
+      });
+    const term = String(sent.term ?? "").trim();
+    if (GLOSSARY.some((g) => g.term.toLowerCase() === term.toLowerCase()))
+      throw new ApiError("CONFLICT", "This term is already in your glossary.", 409);
+    const item = { id: `g-${Date.now()}`, term, note: (sent.note as string | undefined) || null, global: false };
+    GLOSSARY.push(item);
+    return { item };
+  }
+  if (method === "DELETE") {
+    const at = GLOSSARY.findIndex((g) => g.id === id && !g.global);
+    if (at < 0) throw new ApiError("NOT_FOUND", "Term not found", 404);
+    GLOSSARY.splice(at, 1);
+    return undefined;
+  }
+  throw off();
+}
 
 // ---------- admin ----------
 
@@ -542,9 +642,48 @@ function answer(method: string, path: string, body: unknown): unknown {
       cancelled.add(b);
       return { status: "cancelled" };
     }
-    if (c === "source") return { url: `${MEDIA}orig.mp4`, expiresInS: 900 };
+    if (c === "source") return { url: `${MEDIA}${b === WIDE_JOB ? "wide" : "orig"}.mp4`, expiresInS: 900 };
     if (c === "outputs") return { items: outputsOf(j), expiresInS: 900 };
+    if (c === "segments") {
+      if (j.status === "expired") throw new ApiError("JOB_EXPIRED", "The files of this dub are deleted.", 410);
+      return { items: segmentsOf(j, url.searchParams.get("lang") ?? j.languages[0].lang) };
+    }
+    if (c === "translations" && method === "PATCH") {
+      if (!me().features?.hasLineEditor)
+        throw new ApiError("PLAN_LIMIT", "Editing lines is not part of the Free plan. It starts with Starter.", 403);
+      const tid = path.split("/")[4];
+      edits.set(tid, String(sent.text ?? ""));
+      return {
+        translation: {
+          id: tid,
+          lang: tid.split("-").slice(-2).join("-"),
+          text: sent.text,
+          edited: true,
+          needsVoice: true,
+        },
+      };
+    }
+    if (c === "render" && method === "POST") {
+      const langs = (sent.langs as string[]) ?? [];
+      let count = 0;
+      let charged = 0;
+      for (const code of langs) {
+        if (j.languages.some((l) => l.lang === code)) {
+          for (const [tid, text] of [...edits])
+            if (tid.startsWith(`${j.id}-`) && tid.endsWith(`-${code}`)) {
+              voiced.set(tid, text);
+              edits.delete(tid);
+              count++;
+            }
+        } else {
+          added.set(j.id, [...(added.get(j.id) ?? []), code]);
+          charged += Math.ceil(j.durationS ?? 10);
+        }
+      }
+      return { langs, edits: count, charged };
+    }
   }
+  if (a === "glossary") return answerGlossary(method, b, sent);
   if (a === "jobs" && method === "GET") return { items: allJobs(), nextCursor: null };
 
   if (a === "admin" && method === "GET") {

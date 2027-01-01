@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 export type PlayerChoice = {
@@ -51,6 +51,10 @@ export function DubPlayer({
   placeholder,
   onMediaError,
   actions,
+  fill,
+  videoRef,
+  onTime,
+  onShape,
 }: {
   choices: PlayerChoice[];
   value: string;
@@ -60,8 +64,17 @@ export function DubPlayer({
   placeholder: ReactNode;
   onMediaError: (id: string) => void;
   actions?: ReactNode;
+  /** fill the box it is in (the studio), instead of keeping the video's shape */
+  fill?: boolean;
+  /** the video element, for a caller that seeks (the lines under it) */
+  videoRef?: RefObject<HTMLVideoElement | null>;
+  /** where the video is, a few times a second while it plays */
+  onTime?: (seconds: number) => void;
+  /** the video's shape, width over height, once it is known (the editor sizes its box by it) */
+  onShape?: (ratio: number) => void;
 }) {
-  const video = useRef<HTMLVideoElement>(null);
+  const own = useRef<HTMLVideoElement>(null);
+  const video = videoRef ?? own;
   const [playing, setPlaying] = useState(false);
   const [portrait, setPortrait] = useState(false);
 
@@ -82,14 +95,19 @@ export function DubPlayer({
     };
     v.addEventListener("loadedmetadata", seek, { once: true });
     return () => v.removeEventListener("loadedmetadata", seek);
-  }, [src]);
+  }, [src, video]);
 
   return (
     <div
       className={cn(
-        "group relative w-full overflow-hidden rounded-[24px] bg-charcoal",
-        /* tall videos get a tall frame, short enough to keep the download bar in view */
-        portrait ? "aspect-[3/4] max-h-[clamp(360px,calc(100dvh-300px),640px)]" : "aspect-video",
+        "group relative w-full overflow-hidden bg-charcoal",
+        fill
+          ? "size-full rounded-[inherit]"
+          : /* tall videos get a tall frame, short enough to keep the download bar in view */
+            cn(
+              "rounded-[24px]",
+              portrait ? "aspect-[3/4] max-h-[clamp(360px,calc(100dvh-300px),640px)]" : "aspect-video",
+            ),
       )}
     >
       <video
@@ -100,7 +118,13 @@ export function DubPlayer({
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
-        onLoadedMetadata={(e) => setPortrait(e.currentTarget.videoHeight > e.currentTarget.videoWidth)}
+        onTimeUpdate={onTime ? (e) => onTime(e.currentTarget.currentTime) : undefined}
+        onSeeked={onTime ? (e) => onTime(e.currentTarget.currentTime) : undefined}
+        onLoadedMetadata={(e) => {
+          const { videoWidth: w, videoHeight: h } = e.currentTarget;
+          setPortrait(h > w);
+          if (w && h) onShape?.(w / h);
+        }}
         onError={() => onMediaError(value)}
         className="absolute inset-0 size-full object-contain"
       />

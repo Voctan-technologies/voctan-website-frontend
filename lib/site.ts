@@ -47,9 +47,12 @@ export const footerLinks = [...navLinks, { label: "FAQ", href: "/#faq" }];
 
 /** The dubbing workspace, linked from the nav as "Try Voctan". */
 export const dubHref = "/dub";
-/** The dubs made so far; `?id=` opens one. */
+/** The old address of My dubs: it now leads to /dub, `?id=` and all (next.config.ts). */
 export const jobsHref = "/dub/jobs";
-export const jobHref = (id: string) => `${jobsHref}?id=${encodeURIComponent(id)}`;
+/** One dub, open in the editor. */
+export const jobHref = (id: string) => `${dubHref}?id=${encodeURIComponent(id)}`;
+/** Words that are never translated. */
+export const glossaryHref = "/dub/glossary";
 /** Accounts and credits; admins only. */
 export const adminHref = "/dub/admin";
 /** My plan, password and account. */

@@ -3,7 +3,6 @@
 import {
   ArrowLeft,
   BookA,
-  Clapperboard,
   Library,
   LogOut,
   Mic,
@@ -22,7 +21,7 @@ import { Mark, Wordmark } from "@/components/site/Logo";
 import { logout } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { hasConsent, PREFS_KEY } from "@/lib/consent";
-import { accountHref, adminHref, dubHref, jobsHref, loginPath } from "@/lib/site";
+import { accountHref, adminHref, dubHref, glossaryHref, loginPath } from "@/lib/site";
 import { SessionProvider, useMaybeSession } from "./Session";
 
 /*
@@ -34,10 +33,11 @@ import { SessionProvider, useMaybeSession } from "./Session";
 */
 
 const TOOLS: { label: string; icon: LucideIcon; href?: string }[] = [
-  { label: "New dub", icon: Clapperboard, href: dubHref },
-  { label: "My dubs", icon: Library, href: jobsHref },
+  // My dubs is also where a new dub starts (1 January 2027)
+  { label: "My dubs", icon: Library, href: dubHref },
   { label: "Voices", icon: Mic },
-  { label: "Glossary", icon: BookA },
+  // the saved glossary (page back on 1 January 2027; it went with the studio)
+  { label: "Glossary", icon: BookA, href: glossaryHref },
   { label: "Account", icon: UserRound, href: accountHref },
 ];
 

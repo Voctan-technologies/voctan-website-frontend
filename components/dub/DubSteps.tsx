@@ -91,13 +91,13 @@ export function DubSteps({ job, stageOf }: { job: Job; stageOf: (key: string) =>
   const total = startedAt ? ((live ? now : (finishedAt ?? now)) - startedAt) / 1000 : null;
 
   return (
-    <div className="mt-5">
+    <div className="@container mt-5">
       {total !== null && job.status !== "queued" ? (
         <p className="font-mono text-xs text-muted tabular-nums">
           {live ? "Running for" : "Took"} {fmtTime(total)}
         </p>
       ) : null}
-      <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr">
+      <ol className="mt-3 grid grid-cols-2 gap-2 @md:grid-cols-3 @4xl:grid-flow-col @4xl:grid-cols-none @4xl:auto-cols-fr">
         {steps.map((s) => {
           const i = timed.findIndex((t) => t.key === s.key);
           const from = i >= 0 ? startOf(i) : undefined;

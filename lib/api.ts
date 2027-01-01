@@ -108,6 +108,8 @@ export type Job = {
   finishedAt: string | null;
   expiresAt: string;
   canRetry?: boolean;
+  /** How many people speak, as asked on the form; missing on older dubs. */
+  speakers?: number | null;
 };
 
 export type Output = { lang: string; mp4Url: string; srtUrl: string | null; sizeBytes: number; createdAt: string };
@@ -228,6 +230,48 @@ export type NewJob = {
   glossary?: string[];
 };
 export const createJob = (body: NewJob) => api<{ job: Job }>("/jobs", { method: "POST", body }).then((r) => r.job);
+
+/** One line of a dub in one language. `needsVoice`: edited, not voiced yet. `fitSpeed`: how much it was sped up to fit. */
+export type Translation = {
+  id: string;
+  lang: string;
+  text: string;
+  edited: boolean;
+  needsVoice: boolean;
+  fitSpeed: number | null;
+  flagged: boolean;
+  flagReason: string | null;
+  unspoken: boolean;
+};
+/** One spoken line of the original, with its times in the video. */
+export type Segment = {
+  id: string;
+  idx: number;
+  startS: number;
+  endS: number;
+  srcText: string;
+  translations: Translation[];
+};
+
+export const getSegments = (id: string, lang: string) =>
+  api<{ items: Segment[] }>(`/jobs/${id}/segments?lang=${encodeURIComponent(lang)}`).then((r) => r.items);
+/** Saves only; nothing is voiced until renderJob. */
+export const saveLine = (id: string, translationId: string, text: string) =>
+  api<{ translation: Pick<Translation, "id" | "lang" | "text" | "edited" | "needsVoice"> }>(
+    `/jobs/${id}/translations/${translationId}`,
+    { method: "PATCH", body: { text } },
+  ).then((r) => r.translation);
+/** Voices the edited lines of a finished language again (free), or adds a language the dub doesn't have (charged). */
+export const renderJob = (id: string, langs: string[]) =>
+  api<{ langs: string[]; edits: number; charged: number }>(`/jobs/${id}/render`, { method: "POST", body: { langs } });
+
+/** `global`: set by Voctan, used in every dub, can't be deleted. */
+export type GlossaryItem = { id: string; term: string; note: string | null; global: boolean };
+export const GLOSSARY_LIMIT = 100;
+export const listGlossary = () => api<{ items: GlossaryItem[] }>("/glossary").then((r) => r.items);
+export const addGlossaryTerm = (term: string, note?: string) =>
+  api<{ item: GlossaryItem }>("/glossary", { method: "POST", body: { term, note } }).then((r) => r.item);
+export const deleteGlossaryTerm = (id: string) => api<void>(`/glossary/${id}`, { method: "DELETE" });
 
 // ---------- admin (role "admin" only; the API answers 404 to anyone else) ----------
 

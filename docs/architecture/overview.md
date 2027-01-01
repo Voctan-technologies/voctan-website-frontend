@@ -3,7 +3,7 @@ title: How the frontend is built
 author: Aditya
 owner: Aditya
 status: active
-updated: 2026-12-30
+updated: 2027-01-01
 purpose: The parts of this repo, how they connect, and the choices behind them.
 ---
 
@@ -30,7 +30,7 @@ which go straight between the browser and the file storage.
 | Part | Pages | What it is |
 | --- | --- | --- |
 | Marketing site | `/`, `/solutions`, `/pricing`, `/about`, `/contact`, `/privacy`, `/terms`, `/cookies` | Open to everyone |
-| Dub app | `/dub`, `/dub/jobs`, `/dub/account`, `/dub/admin` | For people with an account |
+| Dub app | `/dub` (My dubs; `?id=` opens a dub in the editor), `/dub/glossary`, `/dub/account`, `/dub/admin` | For people with an account. `/dub/jobs` leads to `/dub`, `?id=` and all (`next.config.ts`) |
 | Signing in | `/dub/login`, `/dub/signup`, `/dub/verify`, `/dub/forgot`, `/dub/reset` | Open to everyone, hidden from search engines. From 1024 px up split in two: a charcoal panel with the three steps (`components/dub/auth/AuthStory.tsx`) and the form on the page (`AuthFrame.tsx`, `AuthCard` in `shared.tsx`) |
 
 Every site page has a round button in the bottom right corner (`components/site/ScrollButton.tsx`): straight to the bottom, and near the end, turned round and white, back to the top.
@@ -49,6 +49,47 @@ dub" card) and `TurningO` (busy buttons). `components/site/FallingO.tsx`: `Looki
 The dub app has its own frame (`components/dub/AppShell.tsx`), so the site's header and footer don't show there.
 Its sidebar folds to a slim rail of icons. The choice is kept in the browser (`VOCTAN_DUB_PREFS`) only if the visitor allows
 Functional storage; without that it lasts until a reload.
+
+**My dubs and the editor** (1 January 2027). `/dub` (`components/dub/DubHome.tsx`) is My dubs with a new dub on top
+(`CreateBar.tsx`): a slim white bar to drop or choose a video. With a video it opens in two columns: the video,
+playable, as tall as the choices; beside it the languages as tick boxes, the voice as two cards (From the video, Studio
+voice), speakers and words to keep, then the price and Start. On phones they stack. No tick boxes: the API's own words for both
+permissions stand under Start, and pressing it agrees to them; the API stores those words with the dub. A dub that
+starts goes to the top of the list. A tile opens `/dub?id=` in the editor (`components/dub/editor/`), a screen of its
+own, laid out by the video's shape (the author, 1 January 2027: "landscape (YouTube) or portrait (Insta)", each its own
+layout; `isWide` in `Layout.tsx`, wider than 1.2). Both: a bar with "My dubs" (back), the title, Download, Cancel while
+it runs, and Delete with a confirmation; the video on the left, the lines on the right in one white panel with the
+languages on top (Original and each dub, the name in English too, and "Add a language" as a popover), which pick what the
+video plays and which lines show. The video and the timeline share one white card. A tall video (a reel) sits in the
+middle of a slim card with room around it, as big as the card's height allows (a size container: it keeps its shape), and
+the lines get the rest, in three columns (time, what was said, the dub). A wide video (YouTube) takes what is left beside
+a 30rem column of lines, and in the room below its card stands "Now playing" (`NowPlaying` in `Lines.tsx`): the line that
+plays in large type in both languages, the next one between lines, and "Change", which goes to its box. The timeline
+(`Timeline`) is one quiet row: the time, a thin rail with a slim bar per line (the playing one taller and violet, a line
+with a note amber, a saved one not yet voiced darker), the playhead, and buttons to the line before and after; no words
+and no ruler. The lines (`Lines.tsx`; loaded by `useLines` in the editor, so the timeline and Now playing use them too)
+read like a transcript: no boxes, a hairline between lines (none by the one that plays), the time faint with a play sign on hover, the original small and grey, the
+dub as plain text that shows its box only on hover or while typed in (the API's note on a line, `flagReason`, such as
+"Spoken 1.3 times faster…", is not shown: the author, 1 January 2027), and small signs
+under the time (a violet dot: saved, not voiced; a crossed mic: not spoken); the playing line is tinted. A narrow panel
+stacks each line (a container query on the panel). Enter saves (Shift + Enter for a new line, Esc undoes); the foot
+always says the next step, "Save N lines" or "Voice N lines" (free). While a dub runs or has failed, its progress stands
+where the lines go; what went wrong in a partly ready dub, and its notes, is an amber icon beside the languages (named, for example, "1
+language did not finish · 1 note"); pointed at, tapped or opened with Enter, a card under the languages gives the
+reasons and "Try again" (the author, 1 January 2027: not over the lines). Changing lines comes with Starter, and it and
+adding a language work for 24 hours after a dub (the worker keeps its files that long). The shape comes from the video
+(`DubPlayer`'s `onShape`) and is remembered for the visit, so a dub opened again is laid out right at once; the first
+time, it starts as wide. With room beside the sidebar (a container query: 48rem for a tall video, 56rem for a wide one)
+it is one screen where only the lines scroll (`data-lenis-prevent`, or Lenis takes the wheel); narrower it stacks
+(video, timeline, lines) and the page scrolls, with the languages kept on top. The credits are not in the editor's bar:
+the sidebar has them. In `npm run dev` the partly ready sample plays `public/dev-preview/wide.mp4` (kept out of git), so
+the wide layout can be seen; the others are tall.
+
+**Glossary** (`/dub/glossary`, `components/dub/GlossaryPage.tsx`; back on 1 January 2027, it went with the studio): the
+saved words every dub keeps as they are, from `GET/POST/DELETE /glossary`. Your own words (up to 100, a note each) can
+be added with Creator and above, and deleted; below Creator the list shows and adding says it comes with Creator. The
+words we keep for everyone (`global`) show apart and can't be deleted. Words added on a new dub ("Words to keep") are
+saved here by the API too. Under `npm run dev` it has sample words.
 
 ## The home page
 
@@ -155,6 +196,8 @@ element. `data-quick` on a parent makes it about twice as fast.
   page times what it sees itself, and forgets it when the tab closes.
 - My dubs (`components/dub/JobList.tsx`) is a video library: four counts, tabs by state, a title search and a grid
   of video tiles. Tabs and search filter the dubs already loaded; the API has no thumbnails, so the pictures are dark.
+- Lines: `GET /jobs/:id/segments?lang=`, `PATCH /jobs/:id/translations/:tid` to save one, `POST /jobs/:id/render` to
+  voice the changed ones again or to add a language.
 - Loading, error and empty states in the dub app share `components/dub/States.tsx` (pale rings; see current-work.md). Loading
   is the logo alone: VOCTAN tracing itself while the app opens, the mark with ink flowing through it inside a page
   (`components/site/LogoMotion.tsx`). A search with no results, or an empty tab, shows the O looking through a list

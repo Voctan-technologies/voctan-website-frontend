@@ -14,25 +14,16 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { Title } from "@/components/ui/Section";
 import { ApiError, listJobs, type Job } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { isLive, LANGUAGE_TEXT, languageOf } from "@/lib/dub";
-import { dubHref, jobHref } from "@/lib/site";
-import { fmtDays, fmtTime } from "./format";
+import { jobHref } from "@/lib/site";
+import { CreateBar } from "./CreateBar";
+import { fmtDays, fmtTime, when } from "./format";
 import { useSession } from "./Session";
 import { EmptyState, ErrorState, LoadingState, NoMatches } from "./States";
-
-/** "Today, 9:17 pm", "Yesterday, 3:06 pm", or "8 Dec, 1:06 am" further back. */
-function when(iso: string) {
-  const d = new Date(iso);
-  const time = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
-  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86_400_000);
-  const date =
-    days === 0 ? "Today" : days === 1 ? "Yesterday" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  return `${date}, ${time}`;
-}
 
 /** How long until the files are deleted: "29 days", "20 h" or "35 min"; null once they are gone. */
 function left(iso: string) {
@@ -181,18 +172,10 @@ function Stats({ items, isAll }: { items: Job[]; isAll: boolean }) {
   );
 }
 
-/** The main call on these pages: flat charcoal with the site's three voice bars. */
-export function NewDubLink({ className, label = "New dub" }: { className?: string; label?: string }) {
-  return (
-    <ButtonLink href={dubHref} arrow className={className}>
-      {label}
-    </ButtonLink>
-  );
-}
-
 /**
- * Every dub, newest first, a page at a time, as a creator's video library (the author, 31 December): four numbers, tabs
- * and a search, then a grid of video tiles. Running ones refresh on their own and show how far they are on the tile.
+ * Every dub, newest first, a page at a time, as a creator's video library (the author, 31 December): the bar for a new
+ * dub on top (1 January 2027), four numbers, tabs and a search, then a grid of video tiles. Running ones refresh on
+ * their own and show how far they are on the tile; a tile opens the dub in the editor.
  */
 export function JobList() {
   const { me, languages } = useSession();
@@ -259,15 +242,17 @@ export function JobList() {
 
   return (
     <div>
-      <header className="mb-7 flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <Title as="h1" lines={["My dubs."]} reveal={false} className="drop-in text-h2 text-ink" />
-          <p className="drop-in mt-3 max-w-[32.5rem] text-pretty text-muted [animation-delay:80ms]">
-            Videos are kept for {fmtDays(me.limits.retentionHours)}, then deleted.
-          </p>
-        </div>
-        <NewDubLink />
+      <header className="mb-6">
+        <Title as="h1" lines={["My dubs."]} reveal={false} className="drop-in text-h2 text-ink" />
+        <p className="drop-in mt-3 max-w-[32.5rem] text-pretty text-muted [animation-delay:80ms]">
+          Videos are kept for {fmtDays(me.limits.retentionHours)}, then deleted.
+        </p>
       </header>
+
+      <div className="drop-in relative z-20 mb-8 [animation-delay:80ms]">
+        {/* on top of what follows, so its dropdown opens over the counts; a dub that starts goes to the top of the list */}
+        <CreateBar onStarted={(job) => setItems((old) => [job, ...(old ?? []).filter((j) => j.id !== job.id)])} />
+      </div>
 
       {error && items === null ? (
         <ErrorState
@@ -293,8 +278,7 @@ export function JobList() {
       {items?.length === 0 ? (
         <EmptyState
           title="No dubs yet"
-          body="Upload one video. It comes back in the languages you pick, and shows up here as soon as it starts."
-          action={<NewDubLink label="Make your first dub" />}
+          body="Drop a video in the bar above. It comes back in the languages you pick, and shows up here."
           className="card drop-in rounded-[28px]"
         />
       ) : null}
