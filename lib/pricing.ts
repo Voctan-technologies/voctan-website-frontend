@@ -34,7 +34,7 @@ export type Plan = {
 
 /** Captions burned into the picture, lit word by word. A premium feature: every paid plan has it, Free does not. */
 const CAPTIONS: Point = { text: "Word-by-word captions", isSoon: true };
-const EDIT: Point = { text: "Edit any line for free", isSoon: true };
+const EDIT: Point = { text: "Edit any line for free" };
 
 export const PLANS: Plan[] = [
   {
@@ -194,7 +194,6 @@ export const COMPARE: Array<{ title: string; rows: Row[] }> = [
       {
         label: "Edit any line for free",
         note: "Only that line is spoken again",
-        isSoon: true,
         cells: [false, true, true, true, true],
       },
       {

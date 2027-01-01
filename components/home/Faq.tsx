@@ -29,7 +29,7 @@ const FAQS = [
   },
   {
     q: "Can I edit a specific line without processing the entire video again?",
-    a: "Not yet. Line-by-line editing is coming soon. It will be free on paid plans.",
+    a: "Yes. Open the dub, change the words of any line, and only that line is spoken again. It is free on every paid plan.",
   },
 ];
 

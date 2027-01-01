@@ -78,7 +78,7 @@ export function Features() {
           <Tile title="The music stays" text="Only the voice changes." className="md:max-xl:col-span-2">
             <MusicArt />
           </Tile>
-          <Tile title="Edit any line" text="Change the words, and it is spoken again." isSoon>
+          <Tile title="Edit any line" text="Change the words, and it is spoken again.">
             <EditArt />
           </Tile>
           <Tile title="Captions and chat" text="Everyone reads along in their own language." isSoon>

@@ -150,8 +150,20 @@ in `docs/architecture/overview.md`.
   machine) and by matching the originals to the old clips. All `isCleared: false`: they show under `npm run dev` and on
   the test link only. Old files: `site-clips-before-2027-01-01.tgz`.
 - [ ] The Tamil dub of the podcast (the file sent as Tamil is Hindi); no new podcast files came with the rest.
-- [x] New photos (1 January 2027, from the author): Home's three rooms (`public/rooms/scene-class-2`, `scene-team-2`,
-  `scene-reel-2`) and Solutions' Studio and Streamers (`public/products/studio-2`, `stream-2`); Live keeps its stadium.
+- [x] New photos (1 January 2027, from the author): Home's three rooms (`public/rooms/scene-class-3`, `scene-team-3`,
+  `scene-reel-3`) and all three Solutions products: Studio `public/products/studio-3`, Streamers the microphone
+  (`stream-mic`), Live the match on a TV (`live-tv`; the author: "microphone in streamer, live TV one in live").
+  Live is now the photo alone too: its own LIVE badge, moving language menu and caption are gone, since the photo
+  shows all three. `stadium.jpg` is unused and stays until the author says it can go.
+  The first copies (`-2`, from WhatsApp) looked blurry on the site (the author), so the same pictures came again as
+  full-size files the same evening; new names, so no cache keeps the blurry ones. A sixth, a microphone close-up, came
+  with them; it is the Streamers photo now (above). The bigger cause of the blur was ours: in the reel and team rooms
+  and the Solutions cards the photo is drawn wider than its box, but `sizes` gave the box, so the browser loaded a
+  file up to 3 times too small (the reel: 640 px wide, drawn 1,640 to 2,000 device pixels). Each `sizes` is now the
+  drawn width, measured in Chrome at 1440 px (2x) and 390 px (3x): nothing is stretched more than 1.1 times.
+- [x] The site said line editing was "coming soon", but the editor is live (checked on the live API: every paid plan,
+  re-speaking a line costs no credits, none on Free). The FAQ answer on Home now says so, and the "Coming soon" marks
+  are gone from "Edit any line" on About and Pricing.
   The old files stay in `public/` unused until the author says they can go. The two Solutions photos carry screens of
   their own, so what we drew over them is gone (the author: "just keep the photos only"); Live is unchanged.
 - [x] "From one voice to ten" jittered on real phones while scrolling (the author, 1 January 2027; fine in the desktop

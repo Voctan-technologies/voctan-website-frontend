@@ -10,7 +10,7 @@ import type { Industry } from "@/lib/industries";
     studio   the same reel three times
   Phones have no room for the lines in the arena and the studio, so they show the language names only.
 
-  The photos are in public/rooms: scene-class-2, scene-team-2 and scene-reel-2, sent by the author on 1 January 2027 for
+  The photos are in public/rooms: scene-class-3, scene-team-3 and scene-reel-3, sent by the author on 1 January 2027 for
   Home. (The ones before them, scene-class, scene-team and scene-reel, were Unsplash photos from Jiya's About page.)
 */
 
@@ -70,10 +70,10 @@ function ClassScene({ lines }: { lines: Line[] }) {
     <div className="flex h-full flex-col gap-2">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] lg:absolute lg:inset-0 lg:aspect-auto">
         <Image
-          src="/rooms/scene-class-2.jpg"
+          src="/rooms/scene-class-3.jpg"
           alt=""
           fill
-          sizes="(width >= 64rem) 56vw, 100vw"
+          sizes="(width >= 64rem) 56vw, 120vw"
           className="object-cover"
         />
       </div>
@@ -95,6 +95,8 @@ function ClassScene({ lines }: { lines: Line[] }) {
 }
 
 /** One picture behind three windows: each window holds the whole of it, moved so that the parts line up. */
+// In these rooms the photo is drawn wider than its box (a tall box, a wide photo), so each `sizes` below is how wide
+// the photo is drawn, measured in Chrome, not how wide the box is: a smaller one loads a file too small and blurry.
 function ArenaScene({ lines }: { lines: Line[] }) {
   return (
     <div className="grid h-80 grid-cols-3 gap-2 [--gap:0.5rem] sm:h-96 lg:h-full">
@@ -105,10 +107,10 @@ function ArenaScene({ lines }: { lines: Line[] }) {
             style={{ left: `calc(${-i} * (100% + var(--gap)))` }}
           >
             <Image
-              src="/rooms/scene-team-2.jpg"
+              src="/rooms/scene-team-3.jpg"
               alt=""
               fill
-              sizes="(width >= 64rem) 56vw, 100vw"
+              sizes="(width >= 64rem) 56vw, 160vw"
               className="object-cover"
             />
           </div>
@@ -131,10 +133,10 @@ function StudioScene({ lines }: { lines: Line[] }) {
           )}
         >
           <Image
-            src="/rooms/scene-reel-2.jpg"
+            src="/rooms/scene-reel-3.jpg"
             alt=""
             fill
-            sizes="(width >= 64rem) 20vw, 36vw"
+            sizes="(width >= 64rem) 70vw, 150vw"
             className="object-cover object-[55%_50%]"
           />
           <Caption line={l} />
