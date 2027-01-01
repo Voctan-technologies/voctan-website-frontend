@@ -36,13 +36,13 @@ import { SOURCE, TARGETS } from "@/lib/languages";
 */
 
 /**
- * The lecture in the window and behind it. Not cleared: we don't know yet whether we may use it. It shows under
- * `npm run dev` only, a real build shows a drawing. Once it is cleared, move it out of `dev-preview` and set `isCleared`.
+ * The lecture in the window and behind it. Shown in public since 1 January 2027 (the author's decision); the files are
+ * in `public/clips/studio`.
  */
 const LECTURE = {
-  isCleared: false,
-  video: "/dev-preview/studio/lecture.mp4",
-  poster: "/dev-preview/studio/lecture.jpg",
+  isCleared: true,
+  video: "/clips/studio/lecture.mp4",
+  poster: "/clips/studio/lecture.jpg",
 };
 const CLIP = canShow(LECTURE) ? LECTURE : null;
 

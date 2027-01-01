@@ -27,11 +27,11 @@ export type ResultClip = {
 const CLIP: ResultClip = {
   label: "A physics lecturer holds a heavy pendulum ball right under their chin",
   credit: "Walter Lewin",
-  folder: "/dev-preview/results/lecture",
+  folder: "/clips/result-lecture",
   width: 1280,
   height: 720,
   voices: ["en", "hi", "pa", "ta", "te", "bn"],
-  isCleared: false,
+  isCleared: true,
 };
 
 /** null when there is nothing we may show: then the section is not on the page at all. */

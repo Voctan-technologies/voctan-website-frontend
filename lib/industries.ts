@@ -75,76 +75,77 @@ export type RoomVideo = {
   isCleared: boolean;
 };
 
+// all shown in public since 1 January 2027, by the author's decision; the files are in public/clips
 const ROOM_VIDEOS: Record<string, RoomVideo[]> = {
   education: [
     {
       label: "A physics teacher explains length contraction at the blackboard",
       credit: "H. C. Verma",
-      folder: "/dev-preview/rooms/physics-class",
+      folder: "/clips/physics-class",
       voices: ["hi", "ta", "te", "bn", "pa", "en"],
       voice: "ta",
       face: "41% 6%",
-      isCleared: false,
+      isCleared: true,
     },
     {
       label: "A lecturer holds a heavy pendulum ball right under their chin",
       credit: "Walter Lewin",
-      folder: "/dev-preview/rooms/lecture",
+      folder: "/clips/lecture",
       voices: ["en", "hi", "ta", "te", "bn", "pa"],
       voice: "hi",
       face: "25% 23%",
-      isCleared: false,
+      isCleared: true,
     },
   ],
-  // real TV footage (1 January 2027), not game play: cleared only with the rights holder's permission
+  // real TV footage (1 January 2027), not game play
   gaming: [
     {
       label: "Two Formula 1 cars fight for a place into a corner, with the TV commentary",
       credit: "Formula 1 TV broadcast",
-      folder: "/dev-preview/rooms/race",
+      folder: "/clips/race",
       voices: ["en", "hi", "ta", "te", "bn", "pa"],
       voice: "hi",
       face: "55% 40%",
-      isCleared: false,
+      isCleared: true,
     },
     {
       label: "A World Cup football match, with the TV commentary",
       credit: "FIFA World Cup 2026 TV broadcast",
-      folder: "/dev-preview/rooms/match",
+      folder: "/clips/match",
       voices: ["en", "hi", "ta", "te", "bn", "pa"],
       voice: "hi",
       face: "55% 45%",
-      isCleared: false,
+      isCleared: true,
     },
   ],
   creators: [
     {
       label: "A streamer takes on a robot in a long jump contest",
       credit: "IShowSpeed",
-      folder: "/dev-preview/rooms/challenge",
+      folder: "/clips/challenge",
       voices: ["en", "hi", "ta", "te", "bn", "pa"],
       voice: "hi",
       face: "41% 31%",
-      isCleared: false,
+      isCleared: true,
     },
     {
       label: "Two people talk on a podcast",
       credit: "Raj Shamani and Ashneer Grover",
-      folder: "/dev-preview/rooms/podcast",
+      folder: "/clips/podcast",
       // no Tamil yet: the file sent as Tamil is Hindi again
       voices: ["hi", "en", "te", "bn", "pa"],
       voice: "en",
       face: "19% 29%",
-      isCleared: false,
+      isCleared: true,
     },
     {
       label: "A presenter tells the story of the Titanic",
       credit: "Dhruv Rathee",
-      folder: "/dev-preview/rooms/explainer",
+      folder: "/clips/explainer",
       voices: ["hi", "bn", "ta", "te", "pa", "en"],
       voice: "bn",
       face: "50% 16%",
-      isCleared: false,
+      isCleared: true,
     },
   ],
 };

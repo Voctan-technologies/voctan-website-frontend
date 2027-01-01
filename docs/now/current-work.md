@@ -136,9 +136,10 @@ in `docs/architecture/overview.md`.
   stand for Voctan. Replace them on Home (ids at the top of `components/home/RoomScenes.tsx`), About
   (`class-colour.jpg`, I4lLt9g8i3k, l7UvNkgkjJI, 01_cE4yUgOA) and Solutions (2uX_7L_10rM, l7UvNkgkjJI, Hg3BHX6U5jg).
   Worst: the reel (one face) and the class (pupils).
-- [ ] The demo clips (Results lecture, Studio lecture, seven industry videos): permission to use each clip and the
-  speaker's yes to the dubbed voice, which our Trust section promises. Then move the files out of `public/dev-preview/`
-  and set `isCleared: true`. Until then a real build shows drawings.
+- [x] The demo clips (Results lecture, Studio lecture, seven industry videos) are live since 1 January 2027: the author
+  said "make them clear, I need those on the site". Files in `public/clips/` (in git, about 40 MB), `isCleared: true`.
+  No permission from the creators, Formula 1 or FIFA was shown to us, and our Trust section promises the speaker's yes
+  to the dubbed voice: [ ] the author gets permission, or takes a clip down if someone asks.
 - [ ] Someone who reads each language checks: the nine lines in the Home rooms, the gravity sentence (Tamil, Bengali) and
   the transcript (Hindi) on About, and listens once to the Results and industry dubs.
 - [x] New clips (1 January 2027, the author: "updated videos for the site"): H. C. Verma, Walter Lewin, IShowSpeed and
